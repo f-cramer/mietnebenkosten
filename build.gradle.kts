@@ -14,7 +14,7 @@ plugins {
     id("org.jetbrains.kotlin.kapt") version "2.4.10"
 
     id("org.jlleitschuh.gradle.ktlint") version "14.2.0"
-    id("dev.detekt") version "2.0.0-alpha.6"
+    id("dev.detekt") version "2.0.0-alpha.7"
     id("io.github.ben-manes.versions") version "0.64.0"
     id("io.github.f-cramer.jasperreports") version "0.0.4"
 }
