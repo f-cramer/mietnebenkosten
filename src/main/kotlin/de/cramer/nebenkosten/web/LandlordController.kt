@@ -24,9 +24,11 @@ class LandlordController(
 
     @GetMapping
     fun getLandlords(
+        @RequestParam(name = "error", required = false) error: String?,
         model: Model,
     ): String {
         model["landlords"] = landlordService.getLandlords()
+        model["error"] = error
         return "landlords"
     }
 
@@ -59,9 +61,11 @@ class LandlordController(
     @GetMapping("show/{id}")
     fun getLandlord(
         @PathVariable("id") id: Long,
+        @RequestParam(name = "error", required = false) error: String?,
         model: Model,
     ): String {
         model["landlord"] = landlordService.getLandlord(id)
+        model["error"] = error
         return "landlord"
     }
 

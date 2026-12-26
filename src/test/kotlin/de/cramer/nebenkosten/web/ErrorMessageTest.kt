@@ -62,6 +62,27 @@ class ErrorMessageTest @Autowired constructor(
         }
     }
 
+    @Test
+    fun `landlord list shows an error after a failed creation`() {
+        mockMvc.perform(get("/landlords?error=create")).andExpect(status().isOk).andExpect(content().string(containsString(LANDLORD_NOT_CREATED)))
+    }
+
+    @Test
+    fun `landlord page shows an error after a failed edit`() {
+        val landlord = scenario.landlord()
+
+        mockMvc.perform(get("/landlords/show/${landlord.id}?error=edit")).andExpect(status().isOk).andExpect(content().string(containsString(LANDLORD_NOT_SAVED)))
+    }
+
+    @Test
+    fun `landlord pages show no error by default`() {
+        val landlord = scenario.landlord()
+
+        for (page in listOf("/landlords", "/landlords/create", "/landlords/show/${landlord.id}")) {
+            mockMvc.perform(get(page)).andExpect(status().isOk).andExpect(content().string(not(containsString(ERROR_BLOCK))))
+        }
+    }
+
     /** Submits the invoice form for 2019 and returns the URL it redirects to. */
     private fun submitContractInvoice(url: String, contractId: Long): URI {
         val location = mockMvc.perform(
@@ -83,5 +104,7 @@ class ErrorMessageTest @Autowired constructor(
     private companion object {
         const val ERROR_BLOCK = "alert-danger"
         const val OUTSIDE_OF_CONTRACT = "Der Zeitraum der Rechnung überschneidet sich nicht mit dem Zeitraum des Mietvertrags."
+        const val LANDLORD_NOT_CREATED = "Beim Anlegen des Vermieters ist ein Fehler aufgetreten."
+        const val LANDLORD_NOT_SAVED = "Beim Speichern des Vermieters ist ein Fehler aufgetreten."
     }
 }
