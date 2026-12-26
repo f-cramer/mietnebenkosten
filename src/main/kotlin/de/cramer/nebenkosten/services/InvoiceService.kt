@@ -25,6 +25,7 @@ import de.cramer.nebenkosten.forms.InvoiceType.General
 import de.cramer.nebenkosten.repositories.InvoiceRepository
 import org.springframework.data.jpa.domain.Specification
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDate
 import kotlin.jvm.optionals.getOrElse
 
@@ -45,18 +46,16 @@ class InvoiceService(
         repository.findById(id)
             .getOrElse { throw NotFoundException() }
 
+    @Transactional
     fun editInvoice(id: Long, form: InvoiceForm): Invoice {
-        val current = repository.findById(id)
-        return if (current.isPresent) {
-            val existing = current.get()
-            val new = form.toInvoice(id)
-            if (existing.javaClass != new.javaClass) {
-                repository.delete(existing)
-            }
-            repository.save(new)
-        } else {
-            throw ConflictException()
+        val existing = repository.findById(id).getOrElse { throw ConflictException() }
+        val typeChanged = existing.type() != form.type
+        // Build the replacement before deleting so that validation errors do not lose the old invoice.
+        val replacement = form.toInvoice(if (typeChanged) 0 else id)
+        if (typeChanged) {
+            repository.delete(existing)
         }
+        return repository.save(replacement)
     }
 
     fun createInvoice(form: InvoiceForm): Invoice =
@@ -69,6 +68,8 @@ class InvoiceService(
             throw NotFoundException()
         }
     }
+
+    private fun Invoice.type() = if (this is GeneralInvoice) General else InvoiceType.Contract
 
     private fun InvoiceForm.toInvoice(id: Long) = when (type) {
         General -> GeneralInvoice(
