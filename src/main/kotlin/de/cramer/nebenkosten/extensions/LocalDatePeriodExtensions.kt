@@ -1,40 +1,26 @@
 package de.cramer.nebenkosten.extensions
 
 import de.cramer.nebenkosten.entities.LocalDatePeriod
+import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
-import java.time.temporal.TemporalAdjusters
-import kotlin.math.ceil
-import kotlin.math.max
 
-fun LocalDatePeriod.getLengthInMonths(): Double {
-    val end = this.end ?: LocalDate.now()
+/**
+ * Every full calendar month counts 1, a partial month counts the days of the period within that month
+ * divided by the length of that month. An open end is replaced by today according to [clock].
+ */
+fun LocalDatePeriod.getLengthInMonths(clock: Clock = Clock.systemDefaultZone()): Double {
+    val end = this.end ?: LocalDate.now(clock)
 
-    val startYearMonth = YearMonth.from(start)
-    val endYearMonth = YearMonth.from(end)
+    val firstMonth = YearMonth.from(start)
+    val lastMonth = YearMonth.from(end)
+    val monthCount = firstMonth.until(lastMonth, ChronoUnit.MONTHS)
 
-    if (startYearMonth == endYearMonth) {
-        @Suppress("MagicNumber")
-        return ((start.until(end, ChronoUnit.DAYS) + 1) / 30).roundToHalf()
+    return (0..monthCount).sumOf { offset ->
+        val month = firstMonth.plusMonths(offset)
+        val from = maxOf(start, month.atDay(1))
+        val to = minOf(end, month.atEndOfMonth())
+        (from.until(to, ChronoUnit.DAYS) + 1).toDouble() / month.lengthOfMonth()
     }
-
-    val (firstFullMonth, additionalDaysFromStart) = if (start == start.with(TemporalAdjusters.firstDayOfMonth())) {
-        Pair(startYearMonth, 0L)
-    } else {
-        val nextMonth = startYearMonth.plusMonths(1)
-        Pair(nextMonth, start.until(nextMonth.atDay(1), ChronoUnit.DAYS))
-    }
-
-    val (lastFullMonth, additionalDaysTilEnd) = if (end == end.with(TemporalAdjusters.lastDayOfMonth())) {
-        Pair(endYearMonth, 0L)
-    } else {
-        val previousMonth = endYearMonth.minusMonths(1)
-        Pair(previousMonth, end.dayOfMonth.toLong())
-    }
-
-    val months = max(0, firstFullMonth.until(lastFullMonth, ChronoUnit.MONTHS) + 1)
-    return months + (((additionalDaysFromStart + additionalDaysTilEnd) / 30.toDouble())).roundToHalf()
 }
-
-private fun Number.roundToHalf(): Double = ceil(this.toDouble() * 2) / 2.toDouble()
