@@ -7,6 +7,7 @@ import de.cramer.nebenkosten.entities.MonetaryAmount
 import de.cramer.nebenkosten.entities.SplitAlgorithmType
 import de.cramer.nebenkosten.exceptions.BadRequestException
 import de.cramer.nebenkosten.extensions.set
+import de.cramer.nebenkosten.extensions.setError
 import de.cramer.nebenkosten.forms.InvoiceForm
 import de.cramer.nebenkosten.forms.InvoiceType
 import de.cramer.nebenkosten.services.ContractService
@@ -88,8 +89,7 @@ class InvoiceController(
         "redirect:/invoices"
     } catch (e: Exception) {
         log.error(e.message, e)
-        redirectAttributes["error"] = "create"
-        redirectAttributes["errorMessage"] = e.message ?: ""
+        redirectAttributes.setError("create", e)
         "redirect:/invoices"
     }
 
@@ -133,13 +133,11 @@ class InvoiceController(
         "redirect:/invoices"
     } catch (e: BadRequestException) {
         log.debug(e.message, e)
-        redirectAttributes["error"] = "badRequest"
-        redirectAttributes["errorMessage"] = e.message ?: ""
+        redirectAttributes.setError("badRequest", e)
         "redirect:/invoices/show/$id"
     } catch (e: Exception) {
         log.error(e.message, e)
-        redirectAttributes["error"] = "edit"
-        redirectAttributes["errorMessage"] = e.message ?: ""
+        redirectAttributes.setError("edit", e)
         "redirect:/invoices/show/$id"
     }
 
@@ -152,8 +150,7 @@ class InvoiceController(
         "redirect:/invoices"
     } catch (e: Exception) {
         log.error(e.message, e)
-        redirectAttributes["error"] = "delete"
-        redirectAttributes["errorMessage"] = e.message ?: ""
+        redirectAttributes.setError("delete", e)
         "redirect:/invoices/show/$id"
     }
 }

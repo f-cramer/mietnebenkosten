@@ -1,6 +1,7 @@
 package de.cramer.nebenkosten.web
 
 import de.cramer.nebenkosten.extensions.set
+import de.cramer.nebenkosten.extensions.setError
 import de.cramer.nebenkosten.forms.FlatForm
 import de.cramer.nebenkosten.services.FlatService
 import org.slf4j.Logger
@@ -43,8 +44,7 @@ class FlatController(
         "redirect:/flats?success=create"
     } catch (e: Exception) {
         log.error(e.message, e)
-        redirectAttributes["error"] = "create"
-        redirectAttributes["errorMessage"] = e.message ?: ""
+        redirectAttributes.setError("create", e)
         "redirect:/flats"
     }
 
@@ -69,8 +69,7 @@ class FlatController(
         "redirect:/flats?success=edit"
     } catch (e: Exception) {
         log.error(e.message, e)
-        redirectAttributes["error"] = "edit"
-        redirectAttributes["errorMessage"] = e.message ?: ""
+        redirectAttributes.setError("edit", e)
         "redirect:/flats/show/$id"
     }
 
@@ -83,8 +82,7 @@ class FlatController(
         "redirect:/flats?success=delete"
     } catch (e: Exception) {
         log.error(e.message, e)
-        redirectAttributes["error"] = "delete"
-        redirectAttributes["errorMessage"] = e.message ?: ""
+        redirectAttributes.setError("delete", e)
         "redirect:/flats/show/$id"
     }
 }

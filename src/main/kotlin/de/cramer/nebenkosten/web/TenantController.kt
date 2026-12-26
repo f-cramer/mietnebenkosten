@@ -3,6 +3,7 @@ package de.cramer.nebenkosten.web
 import de.cramer.nebenkosten.entities.FormOfAddress
 import de.cramer.nebenkosten.entities.Gender
 import de.cramer.nebenkosten.extensions.set
+import de.cramer.nebenkosten.extensions.setError
 import de.cramer.nebenkosten.forms.TenantForm
 import de.cramer.nebenkosten.services.TenantService
 import org.slf4j.Logger
@@ -55,8 +56,7 @@ class TenantController(
         "redirect:/tenants"
     } catch (e: Exception) {
         log.debug(e.message, e)
-        redirectAttributes["error"] = "create"
-        redirectAttributes["errorMessage"] = e.message ?: ""
+        redirectAttributes.setError("create", e)
         "redirect:/tenants"
     }
 
@@ -88,8 +88,7 @@ class TenantController(
         "redirect:/tenants"
     } catch (e: Exception) {
         log.error(e.message, e)
-        redirectAttributes["error"] = "edit"
-        redirectAttributes["errorMessage"] = e.message ?: ""
+        redirectAttributes.setError("edit", e)
         "redirect:/tenants/show/$id"
     }
 
@@ -107,8 +106,7 @@ class TenantController(
         } else {
             log.error(e.message, e)
         }
-        redirectAttributes["error"] = "delete"
-        redirectAttributes["errorMessage"] = e.message ?: ""
+        redirectAttributes.setError("delete", e)
         "redirect:/tenants/show/$id"
     }
 }

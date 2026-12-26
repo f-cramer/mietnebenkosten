@@ -1,6 +1,7 @@
 package de.cramer.nebenkosten.web
 
 import de.cramer.nebenkosten.extensions.set
+import de.cramer.nebenkosten.extensions.setError
 import de.cramer.nebenkosten.forms.LandlordForm
 import de.cramer.nebenkosten.services.LandlordService
 import org.slf4j.Logger
@@ -54,8 +55,7 @@ class LandlordController(
         "redirect:/landlords"
     } catch (e: Exception) {
         log.debug(e.message, e)
-        redirectAttributes["error"] = "create"
-        redirectAttributes["errorMessage"] = e.message ?: ""
+        redirectAttributes.setError("create", e)
         "redirect:/landlords"
     }
 
@@ -89,8 +89,7 @@ class LandlordController(
         "redirect:/landlords"
     } catch (e: Exception) {
         log.error(e.message, e)
-        redirectAttributes["error"] = "edit"
-        redirectAttributes["errorMessage"] = e.message ?: ""
+        redirectAttributes.setError("edit", e)
         "redirect:/landlords/show/$id"
     }
 
@@ -108,8 +107,7 @@ class LandlordController(
         } else {
             log.error(e.message, e)
         }
-        redirectAttributes["error"] = "delete"
-        redirectAttributes["errorMessage"] = e.message ?: ""
+        redirectAttributes.setError("delete", e)
         "redirect:/landlords/show/$id"
     }
 }

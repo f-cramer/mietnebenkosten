@@ -5,6 +5,7 @@ import de.cramer.nebenkosten.entities.Flat
 import de.cramer.nebenkosten.entities.LocalDatePeriod
 import de.cramer.nebenkosten.exceptions.BadRequestException
 import de.cramer.nebenkosten.extensions.set
+import de.cramer.nebenkosten.extensions.setError
 import de.cramer.nebenkosten.forms.ContractForm
 import de.cramer.nebenkosten.services.ContractService
 import de.cramer.nebenkosten.services.FlatService
@@ -81,8 +82,7 @@ class ContractController(
         "redirect:/contracts"
     } catch (e: Exception) {
         log.error(e.message, e)
-        redirectAttributes["error"] = "create"
-        redirectAttributes["errorMessage"] = e.message ?: ""
+        redirectAttributes.setError("create", e)
         "redirect:/contracts"
     }
 
@@ -114,13 +114,11 @@ class ContractController(
         "redirect:/contracts"
     } catch (e: BadRequestException) {
         log.debug(e.message, e)
-        redirectAttributes["error"] = "badRequest"
-        redirectAttributes["errorMessage"] = e.message ?: ""
+        redirectAttributes.setError("badRequest", e)
         "redirect:/contracts/show/$id"
     } catch (e: Exception) {
         log.error(e.message, e)
-        redirectAttributes["error"] = "edit"
-        redirectAttributes["errorMessage"] = e.message ?: ""
+        redirectAttributes.setError("edit", e)
         "redirect:/contracts/show/$id"
     }
 
@@ -133,8 +131,7 @@ class ContractController(
         "redirect:/contracts"
     } catch (e: Exception) {
         log.error(e.message, e)
-        redirectAttributes["error"] = "delete"
-        redirectAttributes["errorMessage"] = e.message ?: ""
+        redirectAttributes.setError("delete", e)
         "redirect:/contracts/show/$id"
     }
 

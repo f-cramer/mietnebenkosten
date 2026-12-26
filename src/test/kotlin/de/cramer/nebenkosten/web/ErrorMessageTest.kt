@@ -1,6 +1,8 @@
 package de.cramer.nebenkosten.web
 
 import de.cramer.nebenkosten.entities.SplitAlgorithmType
+import de.cramer.nebenkosten.entities.User
+import de.cramer.nebenkosten.security.SecurityUser
 import de.cramer.nebenkosten.services.ContractService
 import de.cramer.nebenkosten.services.FlatService
 import de.cramer.nebenkosten.services.InvoiceService
@@ -17,6 +19,7 @@ import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.security.test.context.support.WithMockUser
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActions
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
@@ -143,6 +146,21 @@ class ErrorMessageTest @Autowired constructor(
         submit(contractInvoiceForm("/invoices/edit/${invoice.id}", contract.id))
             .andExpect(content().string(containsString("Beim Speichern der Rechnung ist ein Fehler aufgetreten.")))
             .andExpect(content().string(containsString(OUTSIDE_OF_CONTRACT)))
+    }
+
+    @Test
+    fun `year dialog keeps the parameters of the page but not the error`() {
+        // the dialog is only rendered for a real SecurityUser, which @WithMockUser does not provide
+        val securityUser = SecurityUser(User("test", "secret"))
+        val request = get("/tenants?includeHidden=true&error=create&errorMessage=error.period.startAfterEnd").with(user(securityUser))
+
+        mockMvc.perform(request)
+            .andExpect(status().isOk)
+            .andExpect(content().string(containsString("settings-dialog")))
+            .andExpect(content().string(containsString("""<input type="hidden" name="includeHidden" value="true">""")))
+            .andExpect(content().string(not(containsString("""name="error""""))))
+            .andExpect(content().string(not(containsString("""name="errorMessage""""))))
+            .andExpect(content().string(not(containsString("error.period.startAfterEnd"))))
     }
 
     /** Creates an entity of the [type] and returns the path of its page. */
