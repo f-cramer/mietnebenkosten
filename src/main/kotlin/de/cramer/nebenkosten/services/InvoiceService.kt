@@ -49,7 +49,8 @@ class InvoiceService(
         repository.findById(id)
             .getOrElse { throw NotFoundException() }
 
-    @Transactional
+    // NotFoundException and ConflictException are checked exceptions, which would commit by default
+    @Transactional(rollbackFor = [Exception::class])
     fun editInvoice(id: Long, form: InvoiceForm): Invoice {
         val existing = repository.findById(id).getOrElse { throw ConflictException() }
         val typeChanged = existing.type() != form.type
