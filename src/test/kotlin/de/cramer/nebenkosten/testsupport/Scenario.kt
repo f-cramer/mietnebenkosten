@@ -46,11 +46,11 @@ class Scenario(
     fun contract(flat: Flat, tenant: Tenant, persons: Int, start: String = "2019-01-01", end: String? = "2019-12-31"): Contract =
         contracts.createContract(ContractForm(flat.id, tenant.id, persons, date(start), end?.let(::date)))
 
-    fun generalInvoice(description: String, euros: String, split: SplitAlgorithmType, start: String = "2019-01-01", end: String? = "2019-12-31"): Invoice =
-        invoices.createInvoice(InvoiceForm(description, euros.toCents(), InvoiceType.General, split, null, 0, date(start), end?.let(::date)))
+    fun generalInvoice(description: String, euros: String, split: SplitAlgorithmType, start: String = "2019-01-01", end: String = "2019-12-31"): Invoice =
+        invoices.createInvoice(InvoiceForm(description, euros.toCents(), InvoiceType.General, split, null, 0, date(start), date(end)))
 
-    fun contractInvoice(description: String, euros: String, contract: Contract, start: String = "2019-01-01", end: String? = "2019-12-31"): Invoice =
-        invoices.createInvoice(InvoiceForm(description, euros.toCents(), InvoiceType.Contract, null, contract.id, 0, date(start), end?.let(::date)))
+    fun contractInvoice(description: String, euros: String, contract: Contract, start: String = "2019-01-01", end: String = "2019-12-31"): Invoice =
+        invoices.createInvoice(InvoiceForm(description, euros.toCents(), InvoiceType.Contract, null, contract.id, 0, date(start), date(end)))
 
     private fun String.toCents(): Long = BigDecimal(this).movePointRight(2).longValueExact()
 }

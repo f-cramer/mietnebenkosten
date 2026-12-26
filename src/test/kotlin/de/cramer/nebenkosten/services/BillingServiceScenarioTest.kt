@@ -9,7 +9,6 @@ import de.cramer.nebenkosten.testsupport.IntegrationTest
 import de.cramer.nebenkosten.testsupport.Scenario
 import de.cramer.nebenkosten.testsupport.assertMoney
 import de.cramer.nebenkosten.testsupport.entry
-import de.cramer.nebenkosten.testsupport.fixedClock
 import de.cramer.nebenkosten.testsupport.of
 import de.cramer.nebenkosten.testsupport.period
 import de.cramer.nebenkosten.testsupport.vacancy
@@ -19,7 +18,6 @@ import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.assertj.core.api.Assertions.within
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.context.MessageSource
 import java.math.BigDecimal
 import java.time.Year
 import java.util.Locale
@@ -32,7 +30,6 @@ class BillingServiceScenarioTest @Autowired constructor(
     private val invoiceService: InvoiceService,
     private val landlordService: LandlordService,
     private val billingService: BillingService,
-    private val messageSource: MessageSource,
 ) {
     private val scenario = Scenario(flatService, tenantService, contractService, invoiceService, landlordService)
 
@@ -313,19 +310,6 @@ class BillingServiceScenarioTest @Autowired constructor(
         assertMoney(amountM3, "182.795699")
         assertMoney(amountM2 + amountM3, "400.000000")
         assertMoney(billings.of(m1).entry("Fläche").proportionalPrice, "600")
-    }
-
-    @Test
-    fun s11OpenEndedInvoiceUsesClock() {
-        val house = s1House(withInvoices = false)
-        scenario.generalInvoice("Linear", "120", SplitAlgorithmType.Linear, "2019-01-01", null)
-        val clockedService = BillingService(flatService, contractService, invoiceService, landlordService, messageSource, fixedClock("2020-12-31"))
-
-        val billings = clockedService.createBillings(Year.of(2019), Locale.GERMAN)
-
-        // invoice 2019-01-01 to 2020-12-31 = 24 months: share of 2019 per flat = 12/24 * 1/2 = 1/4 of 120 = 30
-        assertMoney(billings.of(house.m1).entry("Linear").proportionalPrice, "30")
-        assertMoney(billings.of(house.m2).entry("Linear").proportionalPrice, "30")
     }
 
     @Test

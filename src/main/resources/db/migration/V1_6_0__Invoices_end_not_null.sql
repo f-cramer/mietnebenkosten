@@ -1,0 +1,2 @@
+ALTER TABLE "invoices"
+    ALTER COLUMN "end" SET NOT NULL;

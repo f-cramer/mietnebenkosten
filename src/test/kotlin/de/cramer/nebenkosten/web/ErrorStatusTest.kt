@@ -71,6 +71,16 @@ class ErrorStatusTest @Autowired constructor(
     }
 
     @Test
+    fun `invoice without end via REST returns 400`() {
+        mockMvc.perform(
+            put("/api/invoices")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"description":"Wasser","priceInCent":1000,"type":"General","splitAlgorithmType":"ByArea","order":0,"start":"2019-01-01"}"""),
+        ).andExpect(status().isBadRequest)
+    }
+
+    @Test
     fun `general invoice without split algorithm via REST returns 400`() {
         mockMvc.perform(
             put("/api/invoices")

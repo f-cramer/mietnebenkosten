@@ -15,7 +15,7 @@ data class InvoiceForm(
     val end: LocalDate? = null,
 ) {
     fun validate() {
-        if (end != null && start > end) {
+        if (end == null || start > end) {
             throw BadRequestException()
         }
         if (type == InvoiceType.General && splitAlgorithmType == null) {

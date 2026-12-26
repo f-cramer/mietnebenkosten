@@ -49,9 +49,9 @@ class OverlappingSpecificationTest @Autowired constructor(
     @Test
     fun invoicesOverlappingPeriodAreFound() {
         val endsOnFirstDay = scenario.generalInvoice("Ende am Starttag", "1", SplitAlgorithmType.ByArea, "2018-01-01", "2019-01-01")
-        val startsOnLastDay = scenario.generalInvoice("Start am Endtag", "1", SplitAlgorithmType.ByArea, "2019-12-31", null)
+        val startsOnLastDay = scenario.generalInvoice("Start am Endtag", "1", SplitAlgorithmType.ByArea, "2019-12-31", "2020-12-31")
         val before = scenario.generalInvoice("Davor", "1", SplitAlgorithmType.ByArea, "2018-01-01", "2018-12-31")
-        val after = scenario.generalInvoice("Danach", "1", SplitAlgorithmType.ByArea, "2020-01-01", null)
+        val after = scenario.generalInvoice("Danach", "1", SplitAlgorithmType.ByArea, "2020-01-01", "2020-12-31")
 
         val found = invoiceService.getInvoicesByTimePeriod(year2019()).map { it.id }
 
