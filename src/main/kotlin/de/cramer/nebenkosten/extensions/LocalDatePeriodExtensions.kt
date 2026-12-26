@@ -24,3 +24,37 @@ fun LocalDatePeriod.getLengthInMonths(clock: Clock = Clock.systemDefaultZone()):
         (from.until(to, ChronoUnit.DAYS) + 1).toDouble() / month.lengthOfMonth()
     }
 }
+
+/**
+ * Sorts the periods and merges those that overlap or directly follow each other. An open end swallows
+ * everything after it and is contained exactly once.
+ */
+fun Sequence<LocalDatePeriod>.merge(): List<LocalDatePeriod> {
+    val result = mutableListOf<LocalDatePeriod>()
+
+    var start: LocalDate? = null
+    var end: LocalDate? = null
+    for (period in sorted()) {
+        if (start == null) {
+            start = period.start
+            end = period.end
+        } else if (end != null && period.start <= end.plusDays(1)) {
+            val periodEnd = period.end
+            end = if (periodEnd == null) null else maxOf(end, periodEnd)
+        } else {
+            result += LocalDatePeriod(start, end)
+            start = period.start
+            end = period.end
+        }
+
+        if (end == null) {
+            break
+        }
+    }
+
+    if (start != null) {
+        result += LocalDatePeriod(start, end)
+    }
+
+    return result
+}

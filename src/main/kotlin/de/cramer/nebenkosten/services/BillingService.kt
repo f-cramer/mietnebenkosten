@@ -16,6 +16,7 @@ import de.cramer.nebenkosten.entities.Landlord
 import de.cramer.nebenkosten.entities.LocalDatePeriod
 import de.cramer.nebenkosten.entities.Tenant
 import de.cramer.nebenkosten.exceptions.NoLandlordFoundException
+import de.cramer.nebenkosten.extensions.merge
 import org.springframework.context.MessageSource
 import org.springframework.stereotype.Service
 import java.math.BigDecimal
@@ -80,41 +81,6 @@ class BillingService(
         } else {
             BillingEntry(invoice, totalValue, splittedValue, splittedAmount)
         }
-
-    private fun Sequence<LocalDatePeriod>.merge(): List<LocalDatePeriod> {
-        val result = mutableListOf<LocalDatePeriod>()
-
-        var start: LocalDate? = null
-        var end: LocalDate? = null
-        for (period in sorted().toList()) {
-            val periodEnd = period.end
-            if (start == null) {
-                start = period.start
-                end = periodEnd
-            } else if (end != null && start <= end.plusDays(1)) {
-                end = if (periodEnd == null) {
-                    null
-                } else {
-                    maxOf(end, periodEnd)
-                }
-            } else {
-                result += LocalDatePeriod(start, end)
-                start = null
-                end = null
-            }
-
-            if (start != null && end == null) {
-                result += LocalDatePeriod(start, null)
-                break
-            }
-        }
-
-        if (start != null) {
-            result += LocalDatePeriod(start, end)
-        }
-
-        return result
-    }
 
     private fun List<ContractBilling>.toBilling(landlord: Landlord, rounded: Boolean): Billing = Billing(
         landlord = landlord,

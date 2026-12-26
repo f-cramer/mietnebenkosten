@@ -1,5 +1,6 @@
 package de.cramer.nebenkosten.extensions
 
+import de.cramer.nebenkosten.entities.LocalDatePeriod
 import de.cramer.nebenkosten.testsupport.fixedClock
 import de.cramer.nebenkosten.testsupport.period
 import org.assertj.core.api.Assertions.assertThat
@@ -39,6 +40,63 @@ class LocalDatePeriodExtensionsTest {
     fun `open end uses the given clock`() {
         assertThat(period("2019-01-01", null).getLengthInMonths(fixedClock("2020-12-31")))
             .isCloseTo(24.0, within(1e-9))
+    }
+
+    @Test
+    fun `periods with a gap stay separate`() {
+        assertMerged(
+            listOf(period("2019-01-01", "2019-03-31"), period("2019-07-01", "2019-12-31")),
+            listOf(period("2019-01-01", "2019-03-31"), period("2019-07-01", "2019-12-31")),
+        )
+    }
+
+    @Test
+    fun `adjacent periods are merged`() {
+        assertMerged(
+            listOf(period("2019-01-01", "2019-06-30"), period("2019-07-01", "2019-12-31")),
+            listOf(period("2019-01-01", "2019-12-31")),
+        )
+    }
+
+    @Test
+    fun `overlapping periods are merged`() {
+        assertMerged(
+            listOf(period("2019-01-01", "2019-07-31"), period("2019-06-01", "2019-12-31")),
+            listOf(period("2019-01-01", "2019-12-31")),
+        )
+    }
+
+    @Test
+    fun `unsorted periods are sorted`() {
+        assertMerged(
+            listOf(period("2019-07-01", "2019-12-31"), period("2019-01-01", "2019-03-31")),
+            listOf(period("2019-01-01", "2019-03-31"), period("2019-07-01", "2019-12-31")),
+        )
+    }
+
+    @Test
+    fun `adjacent open end yields exactly one open period`() {
+        assertMerged(
+            listOf(period("2019-01-01", "2019-03-31"), period("2019-04-01", null)),
+            listOf(period("2019-01-01", null)),
+        )
+    }
+
+    @Test
+    fun `open end after a gap stays separate`() {
+        assertMerged(
+            listOf(period("2019-01-01", "2019-03-31"), period("2019-07-01", null)),
+            listOf(period("2019-01-01", "2019-03-31"), period("2019-07-01", null)),
+        )
+    }
+
+    @Test
+    fun `empty sequence yields empty list`() {
+        assertThat(emptySequence<LocalDatePeriod>().merge()).isEmpty()
+    }
+
+    private fun assertMerged(periods: List<LocalDatePeriod>, expected: List<LocalDatePeriod>) {
+        assertThat(periods.asSequence().merge()).isEqualTo(expected)
     }
 
     private fun assertLength(start: String, end: String, expected: Double) {
