@@ -86,12 +86,37 @@ data class ByPersonsSplitAlgorithm(
 
     override fun split(invoice: Invoice, billingPeriods: Collection<BillingPeriod>, clock: Clock): List<InvoiceSplit> {
         val totalPersonMonths = getTotal(invoice, billingPeriods, clock)
+        if (totalPersonMonths.signum() == 0) {
+            return splitOnVacancies(invoice, billingPeriods, clock)
+        }
         return billingPeriods
             .map {
                 val (splittedValue, splittedPrice) = getNewPrice(invoice, it, totalPersonMonths, clock)
                 InvoiceSplit(invoice, it, totalPersonMonths, splittedValue, splittedPrice)
             }
     }
+
+    /**
+     * Nobody lives in the house during the invoice, so there are no person months to split by.
+     * The invoice is booked on the vacancies (generated tenants) by months, or on all billing periods if there are no vacancies.
+     */
+    private fun splitOnVacancies(invoice: Invoice, billingPeriods: Collection<BillingPeriod>, clock: Clock): List<InvoiceSplit> {
+        val vacancies = billingPeriods.filter { it.contract.tenant.generated }
+        val considered = vacancies.ifEmpty { billingPeriods }.toSet()
+        val months = billingPeriods.associateWith { if (it in considered) getMonthsInInvoice(invoice, it, clock) else BigDecimal.ZERO }
+        val totalMonths = months.values.sumOf { it }
+        return billingPeriods.map {
+            val factor = if (totalMonths.signum() == 0) BigDecimal.ZERO else months.getValue(it) / totalMonths
+            InvoiceSplit(invoice, it, BigDecimal.ZERO, BigDecimal.ZERO, invoice.price * factor)
+        }
+    }
+
+    private fun getMonthsInInvoice(invoice: Invoice, billingPeriod: BillingPeriod, clock: Clock): BigDecimal =
+        if (billingPeriod.period.isOverlapping(invoice.period)) {
+            billingPeriod.period.intersect(invoice.period).getLengthInMonths(clock).toInternalBigDecimal()
+        } else {
+            BigDecimal.ZERO
+        }
 
     override fun mergeValues(values: Collection<BigDecimal>): BigDecimal? =
         if (values.isEmpty()) null else values.sumOf { it }

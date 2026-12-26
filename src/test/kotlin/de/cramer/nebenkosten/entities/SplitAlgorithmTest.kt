@@ -1,4 +1,4 @@
-﻿package de.cramer.nebenkosten.entities
+package de.cramer.nebenkosten.entities
 
 import de.cramer.nebenkosten.testsupport.assertMoney
 import de.cramer.nebenkosten.testsupport.billingPeriod
@@ -160,5 +160,63 @@ class SplitAlgorithmTest {
 
         assertMoney(result[0].splittedAmount, "30")
         assertMoney(result[1].splittedAmount, "30")
+    }
+
+    private fun vacancy(id: Long, flat: Flat, period: LocalDatePeriod) =
+        contract(flat, Tenant(id, "Leerstand", flat.name, Address.EMPTY, Gender.MALE, FormOfAddress.FORMAL, true, generated = true), 0, period)
+
+    private val byPersons = ByPersonsSplitAlgorithm(SimplePersonFallback(0))
+
+    @Test
+    fun `by persons books on vacancies when nobody lives in the flats`() {
+        val invoice = generalInvoice("300", byPersons)
+        val a = billingPeriod(vacancy(10, flatA, year2019()))
+        val b = billingPeriod(vacancy(11, flatB, year2019()))
+
+        val (ra, rb) = byPersons.split(invoice, listOf(a, b))
+
+        assertMoney(ra.splittedAmount, "150")
+        assertMoney(rb.splittedAmount, "150")
+        assertValue(ra.totalValue, "0")
+        assertValue(ra.splittedValue, "0")
+    }
+
+    @Test
+    fun `by persons books on the vacancy and not on contracts without persons`() {
+        val invoice = generalInvoice("300", byPersons)
+        val a = billingPeriod(contract(flatA, tenant1, 0, year2019()))
+        val b = billingPeriod(vacancy(10, flatB, year2019()))
+
+        val (ra, rb) = byPersons.split(invoice, listOf(a, b))
+
+        assertMoney(ra.splittedAmount, "0")
+        assertMoney(rb.splittedAmount, "300")
+    }
+
+    @Test
+    fun `by persons does not crash if nobody lives in the flats`() {
+        val invoice = generalInvoice("300", byPersons)
+        val empty = billingPeriod(contract(flatA, tenant1, 0, year2019()))
+
+        val result = byPersons.split(invoice, listOf(empty))
+
+        assertThat(result).hasSize(1)
+        assertMoney(result[0].splittedAmount, "300")
+    }
+
+    @Test
+    fun `by persons weights vacancies by months`() {
+        // weights: vacancy A 6 months, vacancy B 12 months, contract without persons ignored
+        // A = 300 * 6 / 18 = 100, B = 300 * 12 / 18 = 200
+        val invoice = generalInvoice("300", byPersons)
+        val vacancyA = billingPeriod(vacancy(10, flatA, period("2019-01-01", "2019-06-30")))
+        val emptyA = billingPeriod(contract(flatA, tenant1, 0, period("2019-07-01", "2019-12-31")))
+        val vacancyB = billingPeriod(vacancy(11, flatB, year2019()))
+
+        val (ra, ca, rb) = byPersons.split(invoice, listOf(vacancyA, emptyA, vacancyB))
+
+        assertMoney(ra.splittedAmount, "100")
+        assertMoney(ca.splittedAmount, "0")
+        assertMoney(rb.splittedAmount, "200")
     }
 }
