@@ -1,5 +1,6 @@
 package de.cramer.nebenkosten.services
 
+import de.cramer.nebenkosten.entities.Billing
 import de.cramer.nebenkosten.entities.Flat
 import de.cramer.nebenkosten.entities.SplitAlgorithmType
 import de.cramer.nebenkosten.entities.Tenant
@@ -58,7 +59,9 @@ class BillingServiceScenarioTest @Autowired constructor(
         scenario.generalInvoice("Linear", "100", SplitAlgorithmType.Linear)
     }
 
-    private fun billings() = billingService.createBillings(Year.of(2019), Locale.GERMAN)
+    private fun billings(year: Int = 2019) = billingService.createBillings(Year.of(year), Locale.GERMAN)
+
+    private fun Billing.descriptions() = entries.map { it.invoice.description }
 
     private fun assertValue(actual: BigDecimal?, expected: String) {
         assertThat(actual).isCloseTo(BigDecimal(expected), within(BigDecimal("0.000001")))
@@ -390,5 +393,88 @@ class BillingServiceScenarioTest @Autowired constructor(
         assertMoney(billings.of(m1).total, "500")
         assertMoney(billings.vacancy(a).total, "500")
         assertThat(billings.vacancy(a).periods).containsExactly(period("2019-07-01", "2019-12-31"))
+    }
+
+    @Test
+    fun s16PersonInvoiceEndsBeforeTenantMovesIn() {
+        scenario.landlord()
+        val a = scenario.flat("A", 60)
+        val b = scenario.flat("B", 40)
+        val m1 = scenario.tenant("M1")
+        val m2 = scenario.tenant("M2")
+        val m3 = scenario.tenant("M3")
+        scenario.contract(a, m1, 2)
+        scenario.contract(b, m2, 1, end = "2019-06-30")
+        scenario.contract(b, m3, 1, start = "2019-07-01")
+        scenario.generalInvoice("Personen", "300", SplitAlgorithmType.ByPersons, "2019-01-01", "2019-06-30")
+
+        val billings = billings()
+
+        // person months within Jan-Jun: M1 2 * 6 = 12, M2 1 * 6 = 6, M3 0 -> 300 * 12/18 = 200, 300 * 6/18 = 100
+        assertMoney(billings.of(m1).entry("Personen").proportionalPrice, "200")
+        assertMoney(billings.of(m2).entry("Personen").proportionalPrice, "100")
+        assertThat(billings.of(m3).entries).isEmpty()
+    }
+
+    @Test
+    fun s17PersonInvoiceAcrossYearsIsBilledOnce() {
+        scenario.landlord()
+        val a = scenario.flat("A", 60)
+        val b = scenario.flat("B", 40)
+        val m1 = scenario.tenant("M1")
+        val m2 = scenario.tenant("M2")
+        scenario.contract(a, m1, 2, "2018-01-01", "2019-12-31")
+        scenario.contract(b, m2, 1, "2018-01-01", "2019-12-31")
+        scenario.generalInvoice("Personen", "1200", SplitAlgorithmType.ByPersons, "2018-07-01", "2019-06-30")
+
+        val entries = listOf(2018, 2019).flatMap { year ->
+            val billings = billings(year)
+            val m1Entry = billings.of(m1).entry("Personen")
+            val m2Entry = billings.of(m2).entry("Personen")
+            // 6 of the 12 invoice months are in each year: 1200 * 6/12 = 600
+            // person months per year: M1 2 * 6 = 12, M2 1 * 6 = 6 -> 600 * 12/18 = 400, 600 * 6/18 = 200
+            assertMoney(m1Entry.proportionalPrice, "400")
+            assertMoney(m2Entry.proportionalPrice, "200")
+            assertValue(m1Entry.totalValue, "18")
+            assertValue(m1Entry.proportionalValue, "12")
+            assertValue(m2Entry.proportionalValue, "6")
+            listOf(m1Entry, m2Entry)
+        }
+
+        assertMoney(entries.map { it.proportionalPrice }.reduce { sum, price -> sum + price }, "1200")
+    }
+
+    @Test
+    fun s18PersonInvoiceAfterAllTenantsMovedOut() {
+        scenario.landlord()
+        val a = scenario.flat("A", 60)
+        val b = scenario.flat("B", 40)
+        val m1 = scenario.tenant("M1")
+        val m2 = scenario.tenant("M2")
+        scenario.contract(a, m1, 2, end = "2019-06-30")
+        scenario.contract(b, m2, 1, end = "2019-06-30")
+        scenario.generalInvoice("Personen", "300", SplitAlgorithmType.ByPersons, "2019-07-01", "2019-12-31")
+
+        val billings = billings()
+
+        // nobody lives in the house during the invoice: vacancy months A 6, B 6 -> 300 * 6/12 = 150 each
+        assertMoney(billings.vacancy(a).entry("Personen").proportionalPrice, "150")
+        assertMoney(billings.vacancy(b).entry("Personen").proportionalPrice, "150")
+        assertThat(billings.of(m1).entries).isEmpty()
+        assertThat(billings.of(m2).entries).isEmpty()
+    }
+
+    @Test
+    fun s19PersonInvoiceAcrossYearsInVacantHouse() {
+        scenario.landlord()
+        val a = scenario.flat("A", 60)
+        val b = scenario.flat("B", 40)
+        scenario.generalInvoice("Personen", "1200", SplitAlgorithmType.ByPersons, "2018-07-01", "2019-06-30")
+
+        val billings = billings()
+
+        // 6 of the 12 invoice months are in 2019: 1200 * 6/12 = 600, vacancy months A 6, B 6 -> 600 * 6/12 = 300 each
+        assertMoney(billings.vacancy(a).entry("Personen").proportionalPrice, "300")
+        assertMoney(billings.vacancy(b).entry("Personen").proportionalPrice, "300")
     }
 }

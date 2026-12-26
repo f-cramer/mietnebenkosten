@@ -219,4 +219,50 @@ class SplitAlgorithmTest {
         assertMoney(ca.splittedAmount, "0")
         assertMoney(rb.splittedAmount, "200")
     }
+
+    @Test
+    fun `by persons gives nothing to a billing period outside of the invoice period`() {
+        // person months within Jan-Jun: M1 2 * 6 = 12, M2 6, M3 0 -> 300 * 12/18 = 200, 300 * 6/18 = 100
+        val invoice = generalInvoice("300", byPersons, period("2019-01-01", "2019-06-30"))
+        val m2 = billingPeriod(contract(flatB, tenant2, 1, period("2019-01-01", "2019-06-30")))
+        val m3 = billingPeriod(contract(flatB, tenant3, 1, period("2019-07-01", "2019-12-31")))
+
+        val (a, b2, b3) = byPersons.split(invoice, listOf(periodA, m2, m3))
+
+        assertValue(a.totalValue, "18")
+        assertMoney(a.splittedAmount, "200")
+        assertMoney(b2.splittedAmount, "100")
+        assertValue(b3.splittedValue, "0")
+        assertMoney(b3.splittedAmount, "0")
+    }
+
+    @Test
+    fun `by persons uses only the part of the invoice inside the billing year`() {
+        // invoice 2018-07-01..2019-06-30 (12 months), billing periods cut to 2019 (6 months): 1200 * 6/12 = 600
+        // person months M1 12, M2 6 -> 600 * 12/18 = 400, 600 * 6/18 = 200
+        val invoice = generalInvoice("1200", byPersons, period("2018-07-01", "2019-06-30"))
+
+        val (a, b) = byPersons.split(invoice, listOf(periodA, periodB))
+
+        assertMoney(a.splittedAmount, "400")
+        assertMoney(b.splittedAmount, "200")
+    }
+
+    @Test
+    fun `by persons ignores vacancies outside of the invoice period`() {
+        // the only vacancy (Jan-Jun) does not overlap the invoice (Jul-Dec), so the contract without persons bears everything
+        val invoice = generalInvoice("300", byPersons, period("2019-07-01", "2019-12-31"))
+        val vacancyA = billingPeriod(vacancy(10, flatA, period("2019-01-01", "2019-06-30")))
+        val emptyA = billingPeriod(contract(flatA, tenant1, 0, period("2019-07-01", "2019-12-31")))
+
+        val (ra, ca) = byPersons.split(invoice, listOf(vacancyA, emptyA))
+
+        assertMoney(ra.splittedAmount, "0")
+        assertMoney(ca.splittedAmount, "300")
+    }
+
+    @Test
+    fun `by persons returns nothing without billing periods`() {
+        assertThat(byPersons.split(generalInvoice("300", byPersons), emptyList())).isEmpty()
+    }
 }

@@ -85,52 +85,67 @@ data class ByPersonsSplitAlgorithm(
 ) : SplitAlgorithm(SplitAlgorithmType.ByPersons, "PM") {
 
     override fun split(invoice: Invoice, billingPeriods: Collection<BillingPeriod>, clock: Clock): List<InvoiceSplit> {
+        if (billingPeriods.isEmpty()) {
+            return emptyList()
+        }
+
+        val price = getPriceInBillingSpan(invoice, billingPeriods, clock)
         val totalPersonMonths = getTotal(invoice, billingPeriods, clock)
         if (totalPersonMonths.signum() == 0) {
-            return splitOnVacancies(invoice, billingPeriods, clock)
+            return splitOnVacancies(invoice, price, billingPeriods, clock)
         }
         return billingPeriods
             .map {
-                val (splittedValue, splittedPrice) = getNewPrice(invoice, it, totalPersonMonths, clock)
-                InvoiceSplit(invoice, it, totalPersonMonths, splittedValue, splittedPrice)
+                val part = getPart(invoice, it, clock)
+                InvoiceSplit(invoice, it, totalPersonMonths, part, price * part / totalPersonMonths)
             }
     }
 
     /**
-     * Nobody lives in the house during the invoice, so there are no person months to split by.
-     * The invoice is booked on the vacancies (generated tenants) by months, or on all billing periods if there are no vacancies.
+     * Only the part of the invoice that lies within the billed span is split, the rest belongs to the billings of other years.
+     *
+     * The billed span reaches from the earliest start to the latest end of all billing periods. This assumes that the billing periods
+     * cover the whole billing year, which `BillingService` guarantees: every flat is completely covered by contracts and vacancies.
      */
-    private fun splitOnVacancies(invoice: Invoice, billingPeriods: Collection<BillingPeriod>, clock: Clock): List<InvoiceSplit> {
-        val vacancies = billingPeriods.filter { it.contract.tenant.generated }
-        val considered = vacancies.ifEmpty { billingPeriods }.toSet()
-        val months = billingPeriods.associateWith { if (it in considered) getMonthsInInvoice(invoice, it, clock) else BigDecimal.ZERO }
+    private fun getPriceInBillingSpan(invoice: Invoice, billingPeriods: Collection<BillingPeriod>, clock: Clock): MonetaryAmount {
+        val periods = billingPeriods.map { it.period }
+        val span = LocalDatePeriod(
+            start = periods.minOf { it.start },
+            end = if (periods.any { it.end == null }) null else periods.mapNotNull { it.end }.max(),
+        )
+        val monthsInSpan = getMonthsInInvoice(invoice, span, clock).toInternalBigDecimal()
+        val invoiceMonths = invoice.period.getLengthInMonths(clock).toInternalBigDecimal()
+        return invoice.price * (monthsInSpan / invoiceMonths)
+    }
+
+    /**
+     * Nobody lives in the house during the invoice, so there are no person months to split by.
+     * The [price] is booked on the vacancies (generated tenants) that overlap the invoice, weighted by months,
+     * or on all overlapping billing periods if there are no such vacancies.
+     */
+    private fun splitOnVacancies(invoice: Invoice, price: MonetaryAmount, billingPeriods: Collection<BillingPeriod>, clock: Clock): List<InvoiceSplit> {
+        val overlapping = billingPeriods.filter { it.period.isOverlapping(invoice.period) }
+        val considered = overlapping.filter { it.contract.tenant.generated }.ifEmpty { overlapping }.toSet()
+        val months = considered.associateWith { getMonthsInInvoice(invoice, it.period, clock).toInternalBigDecimal() }
         val totalMonths = months.values.sumOf { it }
         return billingPeriods.map {
-            val factor = if (totalMonths.signum() == 0) BigDecimal.ZERO else months.getValue(it) / totalMonths
-            InvoiceSplit(invoice, it, BigDecimal.ZERO, BigDecimal.ZERO, invoice.price * factor)
+            val amount = months[it]?.let { part -> price * part / totalMonths } ?: MonetaryAmount()
+            InvoiceSplit(invoice, it, BigDecimal.ZERO, BigDecimal.ZERO, amount)
         }
     }
 
-    private fun getMonthsInInvoice(invoice: Invoice, billingPeriod: BillingPeriod, clock: Clock): BigDecimal =
-        if (billingPeriod.period.isOverlapping(invoice.period)) {
-            billingPeriod.period.intersect(invoice.period).getLengthInMonths(clock).toInternalBigDecimal()
+    private fun getMonthsInInvoice(invoice: Invoice, period: LocalDatePeriod, clock: Clock): Double =
+        if (period.isOverlapping(invoice.period)) {
+            period.intersect(invoice.period).getLengthInMonths(clock)
         } else {
-            BigDecimal.ZERO
+            0.0
         }
 
     override fun mergeValues(values: Collection<BigDecimal>): BigDecimal? =
         if (values.isEmpty()) null else values.sumOf { it }
 
-    private fun getNewPrice(invoice: Invoice, billingPeriod: BillingPeriod, total: BigDecimal, clock: Clock): Pair<BigDecimal, MonetaryAmount> =
-        if (billingPeriod.period.isOverlapping(invoice.period)) {
-            val part = getPart(invoice, billingPeriod, clock)
-            Pair(part, invoice.price * part / total)
-        } else {
-            Pair(BigDecimal.ZERO, MonetaryAmount())
-        }
-
     private fun getPart(invoice: Invoice, billingPeriod: BillingPeriod, clock: Clock): BigDecimal =
-        (billingPeriod.contract.persons * billingPeriod.period.intersect(invoice.period).getLengthInMonths(clock)).toInternalBigDecimal()
+        (billingPeriod.contract.persons * getMonthsInInvoice(invoice, billingPeriod.period, clock)).toInternalBigDecimal()
 
     private fun getTotal(invoice: Invoice, billingPeriods: Collection<BillingPeriod>, clock: Clock): BigDecimal {
         val simpleTotal = billingPeriods.sumOf { getPart(invoice, it, clock) }
