@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import org.jlleitschuh.gradle.ktlint.reporter.ReporterType
 import org.springframework.boot.gradle.plugin.SpringBootPlugin
+import org.springframework.boot.gradle.tasks.run.BootRun
 
 plugins {
     id("org.springframework.boot") version "4.1.1"
@@ -73,17 +74,35 @@ dependencies {
     // cve mitigation
     implementation("org.apache.commons:commons-collections4:4.6.0")
 
-    runtimeOnly("com.h2database:h2")
     runtimeOnly("org.postgresql:postgresql")
 
     developmentOnly("org.springframework.boot:spring-boot-devtools")
+    developmentOnly("org.springframework.boot:spring-boot-docker-compose")
 
     kapt("org.springframework.boot:spring-boot-configuration-processor")
     kapt("org.hibernate.orm:hibernate-processor")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.boot:spring-boot-starter-security-test")
+    testImplementation("org.springframework.boot:spring-boot-testcontainers")
+    testImplementation("org.testcontainers:testcontainers-postgresql")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+// Sample data and other code only needed for local development (./gradlew bootRun). It is never part of the bootJar.
+val development: SourceSet = sourceSets.create("development") {
+    compileClasspath += sourceSets.main.get().output
+    runtimeClasspath += sourceSets.main.get().output
+}
+
+configurations[development.implementationConfigurationName].extendsFrom(configurations.implementation.get())
+configurations[development.runtimeOnlyConfigurationName].extendsFrom(
+    configurations.runtimeOnly.get(),
+    configurations.developmentOnly.get(),
+)
+
+tasks.named<BootRun>("bootRun") {
+    classpath = development.runtimeClasspath
 }
 
 tasks.withType<Test> {
@@ -142,6 +161,8 @@ val checkGradleWrapperVersion: TaskProvider<Task> = tasks.register("checkGradleW
 }
 tasks.named("check").configure {
     dependsOn(checkGradleWrapperVersion)
+    // the default detekt task only covers src/main and src/test
+    dependsOn(development.classesTaskName, "detektDevelopmentSourceSet")
 }
 
 ktlint {
