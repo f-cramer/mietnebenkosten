@@ -1,9 +1,16 @@
 package de.cramer.nebenkosten.services
 
+import de.cramer.nebenkosten.entities.Contract
+import de.cramer.nebenkosten.entities.Flat
+import de.cramer.nebenkosten.entities.SplitAlgorithmType
 import de.cramer.nebenkosten.exceptions.BadRequestException
 import de.cramer.nebenkosten.exceptions.ConflictException
+import de.cramer.nebenkosten.forms.ContractForm
 import de.cramer.nebenkosten.testsupport.IntegrationTest
 import de.cramer.nebenkosten.testsupport.Scenario
+import de.cramer.nebenkosten.testsupport.date
+import de.cramer.nebenkosten.testsupport.period
+import de.cramer.nebenkosten.testsupport.year2019
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
@@ -57,4 +64,41 @@ class ServiceRulesTest @Autowired constructor(
 
         assertThat(invoiceService.getInvoice(invoice.id).id).isEqualTo(invoice.id)
     }
+
+    @Test
+    fun movingAContractAwayFromItsInvoiceIsRejected() {
+        val contract = scenario.contract(scenario.flat("A", 50), scenario.tenant("Mieter"), 1)
+        scenario.contractInvoice("Heizung", "100", contract, "2019-07-01", "2019-12-31")
+
+        assertThatThrownBy { edit(contract, end = "2019-06-30") }
+            .isInstanceOf(ConflictException::class.java)
+            .hasMessage("error.contract.invoiceOutsideOfContract")
+
+        assertThat(contractService.getContract(contract.id).period).isEqualTo(year2019())
+    }
+
+    @Test
+    fun movingAContractIsAllowedIfItSharesASingleDayWithItsInvoice() {
+        val contract = scenario.contract(scenario.flat("A", 50), scenario.tenant("Mieter"), 1)
+        scenario.contractInvoice("Heizung", "100", contract, "2019-07-01", "2019-12-31")
+
+        edit(contract, end = "2019-07-01")
+
+        assertThat(contractService.getContract(contract.id).period).isEqualTo(period("2019-01-01", "2019-07-01"))
+    }
+
+    @Test
+    fun invoicesOfOtherContractsAndGeneralInvoicesDoNotPreventMovingAContract() {
+        val contract = scenario.contract(scenario.flat("A", 50), scenario.tenant("Mieter"), 1)
+        val other = scenario.contract(scenario.flat("B", 50), scenario.tenant("Anderer"), 1)
+        scenario.contractInvoice("Heizung", "100", other, "2019-07-01", "2019-12-31")
+        scenario.generalInvoice("Wasser", "100", SplitAlgorithmType.ByArea, "2019-07-01", "2019-12-31")
+
+        edit(contract, end = "2019-06-30")
+
+        assertThat(contractService.getContract(contract.id).period).isEqualTo(period("2019-01-01", "2019-06-30"))
+    }
+
+    private fun edit(contract: Contract, flat: Flat = contract.flat, persons: Int = contract.persons, end: String = "2019-12-31"): Contract =
+        contractService.editContract(contract.id, ContractForm(flat.id, contract.tenant.id, persons, contract.period.start, date(end)))
 }

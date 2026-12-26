@@ -8,6 +8,7 @@ import de.cramer.nebenkosten.exceptions.ConflictException
 import de.cramer.nebenkosten.exceptions.NotFoundException
 import de.cramer.nebenkosten.forms.ContractForm
 import de.cramer.nebenkosten.repositories.ContractRepository
+import de.cramer.nebenkosten.repositories.InvoiceRepository
 import org.springframework.data.jpa.domain.Specification
 import org.springframework.stereotype.Service
 import java.time.LocalDate
@@ -18,6 +19,7 @@ class ContractService(
     private val repository: ContractRepository,
     private val flatService: FlatService,
     private val tenantService: TenantService,
+    private val invoiceRepository: InvoiceRepository,
 ) {
     fun getContracts(includeClosed: Boolean = false): List<Contract> =
         (if (includeClosed) repository.findAll() else repository.findAll(overlappingDatePeriodSpecification(LocalDatePeriod(LocalDate.now()))))
@@ -26,12 +28,17 @@ class ContractService(
     fun getContract(id: Long): Contract = repository.findById(id)
         .getOrElse { throw NotFoundException() }
 
-    fun editContract(id: Long, form: ContractForm): Contract =
-        if (repository.existsById(id)) {
-            repository.save(form.toContract().copy(id = id))
-        } else {
+    fun editContract(id: Long, form: ContractForm): Contract {
+        if (!repository.existsById(id)) {
             throw ConflictException()
         }
+
+        val contract = form.toContract().copy(id = id)
+        if (invoiceRepository.findAllByContractId(id).any { !it.period.isOverlapping(contract.period) }) {
+            throw ConflictException("error.contract.invoiceOutsideOfContract")
+        }
+        return repository.save(contract)
+    }
 
     fun createContract(form: ContractForm): Contract {
         val contract = form.toContract()
