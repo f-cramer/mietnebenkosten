@@ -239,6 +239,56 @@ class BillingServiceScenarioTest @Autowired constructor(
     }
 
     @Test
+    fun s9FlatWithoutAnyContractIsBilledAsVacancy() {
+        val house = s1House(withInvoices = false)
+        val c = scenario.flat("C", 50)
+        scenario.generalInvoice("Fläche", "1500", SplitAlgorithmType.ByArea)
+        scenario.generalInvoice("Linear", "300", SplitAlgorithmType.Linear)
+        scenario.generalInvoice("Personen", "300", SplitAlgorithmType.ByPersons)
+
+        val billings = billings()
+
+        val m1 = billings.of(house.m1)
+        val m2 = billings.of(house.m2)
+        val vacancy = billings.vacancy(c)
+        // Fläche: area 60 + 40 + 50 = 150 -> 1500 * 60/150 = 600, 1500 * 40/150 = 400, 1500 * 50/150 = 500
+        assertMoney(m1.entry("Fläche").proportionalPrice, "600")
+        assertMoney(m2.entry("Fläche").proportionalPrice, "400")
+        assertMoney(vacancy.entry("Fläche").proportionalPrice, "500")
+        // Linear: 300 / 3 flats
+        assertMoney(m1.entry("Linear").proportionalPrice, "100")
+        assertMoney(m2.entry("Linear").proportionalPrice, "100")
+        assertMoney(vacancy.entry("Linear").proportionalPrice, "100")
+        // Personen: person months M1 24, M2 12, vacancy 0 -> 300 * 24/36 = 200, 300 * 12/36 = 100, no entry for the vacancy
+        assertMoney(m1.entry("Personen").proportionalPrice, "200")
+        assertMoney(m2.entry("Personen").proportionalPrice, "100")
+        assertThat(vacancy.entries.map { it.invoice.description }).doesNotContain("Personen")
+        assertThat(vacancy.periods).containsExactly(year2019())
+        assertValue(m1.entry("Fläche").totalValue, "150")
+        assertValue(m1.entry("Linear").totalValue, "3")
+    }
+
+    @Test
+    fun s13FlatsWithoutAnyContractShareByVacancyMonths() {
+        scenario.landlord()
+        val a = scenario.flat("A", 60)
+        val b = scenario.flat("B", 40)
+        scenario.generalInvoice("Personen", "300", SplitAlgorithmType.ByPersons)
+
+        val billings = billings()
+
+        // no person months at all, so the weight is the vacancy months: A 12, B 12 -> 300 * 12/24 = 150 each
+        assertThat(billings).hasSize(2)
+        for (flat in listOf(a, b)) {
+            val entry = billings.vacancy(flat).entry("Personen")
+            assertMoney(entry.proportionalPrice, "150")
+            // person-month rule: vacancies carry no person months
+            assertValue(entry.totalValue, "0")
+            assertValue(entry.proportionalValue, "0")
+        }
+    }
+
+    @Test
     fun s10TenantChangeInMiddleOfMonth() {
         scenario.landlord()
         val a = scenario.flat("A", 60)

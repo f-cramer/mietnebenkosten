@@ -46,8 +46,9 @@ class BillingService(
             throw NoLandlordFoundException(landlordNotFound)
         }
         val invoices = invoiceService.getInvoicesByTimePeriod(period)
-        val billingPeriods = getBillingPeriods(period)
-            .addVacancies(period, locale)
+        val flats = flatService.getFlats()
+        val billingPeriods = getBillingPeriods(flats, period)
+            .addVacancies(flats, period, locale)
 
         return invoices.asSequence()
             .flatMap { it.splitByContract(billingPeriods) }
@@ -60,7 +61,7 @@ class BillingService(
             .sorted()
     }
 
-    private fun getBillingPeriods(period: LocalDatePeriod): List<BillingPeriod> = flatService.getFlats().asSequence()
+    private fun getBillingPeriods(flats: List<Flat>, period: LocalDatePeriod): List<BillingPeriod> = flats.asSequence()
         .flatMap { contractService.getContractsByFlatAndPeriod(it, period) }
         .map { BillingPeriod(it, period.intersect(it.period)) }
         .toList()
@@ -139,12 +140,12 @@ class BillingService(
         return allBillings
     }
 
-    private fun List<BillingPeriod>.addVacancies(period: LocalDatePeriod, locale: Locale): List<BillingPeriod> {
+    private fun List<BillingPeriod>.addVacancies(flats: List<Flat>, period: LocalDatePeriod, locale: Locale): List<BillingPeriod> {
         val tenantId = AtomicLong()
         val list = if (this is MutableList<BillingPeriod>) this else toMutableList()
-        list += groupBy({ it.contract.flat }) { it.period }
-            .mapValues { (_, v) -> v.toSet() }
-            .flatMap { (flat, periods) -> getVacancies(flat, periods, period, locale, tenantId) }
+        // flats without any contract in the period have no billing period, they are vacant for the whole period
+        val periodsByFlat = groupBy({ it.contract.flat }) { it.period }
+        list += flats.flatMap { flat -> getVacancies(flat, periodsByFlat[flat].orEmpty().toSet(), period, locale, tenantId) }
         return list
     }
 
