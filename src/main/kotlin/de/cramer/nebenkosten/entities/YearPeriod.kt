@@ -33,10 +33,10 @@ data class YearPeriod(
         val oStart = other.start
 
         return when {
-            end == null -> oEnd!! > start
-            oEnd == null -> end > oStart
-            oStart <= start -> start < oEnd
-            start <= oStart -> oStart < end
+            end == null -> oEnd!! >= start
+            oEnd == null -> end >= oStart
+            oStart <= start -> start <= oEnd
+            start <= oStart -> oStart <= end
             oStart < end -> end <= oEnd
             start < oEnd -> oEnd <= end
             else -> false
