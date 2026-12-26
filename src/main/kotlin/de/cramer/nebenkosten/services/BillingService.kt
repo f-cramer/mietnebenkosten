@@ -16,7 +16,9 @@ import de.cramer.nebenkosten.entities.Landlord
 import de.cramer.nebenkosten.entities.LocalDatePeriod
 import de.cramer.nebenkosten.entities.Tenant
 import de.cramer.nebenkosten.exceptions.NoLandlordFoundException
+import de.cramer.nebenkosten.extensions.getLengthInMonths
 import de.cramer.nebenkosten.extensions.merge
+import de.cramer.nebenkosten.extensions.toInternalBigDecimal
 import org.springframework.context.MessageSource
 import org.springframework.stereotype.Service
 import java.math.BigDecimal
@@ -51,7 +53,7 @@ class BillingService(
             .addVacancies(flats, period, locale)
 
         return invoices.asSequence()
-            .flatMap { it.splitByContract(billingPeriods) }
+            .flatMap { it.splitByContract(billingPeriods, period) }
             .groupBy { it.billing.contract }
             .asSequence()
             .map { it.toBilling(period.intersect(it.key.period)) }
@@ -66,10 +68,24 @@ class BillingService(
         .map { BillingPeriod(it, period.intersect(it.period)) }
         .toList()
 
-    private fun Invoice.splitByContract(billingPeriods: List<BillingPeriod>): List<InvoiceSplit> = when (this) {
+    private fun Invoice.splitByContract(billingPeriods: List<BillingPeriod>, requestedPeriod: LocalDatePeriod): List<InvoiceSplit> = when (this) {
         is GeneralInvoice -> splitAlgorithm.split(this, billingPeriods, clock)
-        is ContractInvoice -> listOf(InvoiceSplit(this, BillingPeriod(contract, period.intersect(contract.period)), null, null, price))
+        is ContractInvoice -> listOfNotNull(splitByTime(requestedPeriod))
         else -> error("unsupported invoice type $this")
+    }
+
+    /**
+     * The tenant bears the whole invoice, but spread over all billing years by the months in which invoice and contract overlap.
+     * Returns `null` if none of these months lie within the [requestedPeriod].
+     */
+    private fun ContractInvoice.splitByTime(requestedPeriod: LocalDatePeriod): InvoiceSplit? {
+        val chargedPeriod = period.intersect(contract.period)
+        if (!chargedPeriod.isOverlapping(requestedPeriod)) {
+            return null
+        }
+        val billedPeriod = chargedPeriod.intersect(requestedPeriod)
+        val share = billedPeriod.getLengthInMonths(clock).toInternalBigDecimal() / chargedPeriod.getLengthInMonths(clock).toInternalBigDecimal()
+        return InvoiceSplit(this, BillingPeriod(contract, billedPeriod), null, null, price * share)
     }
 
     private fun Map.Entry<Contract, List<InvoiceSplit>>.toBilling(period: LocalDatePeriod): ContractBilling = ContractBilling(

@@ -477,4 +477,39 @@ class BillingServiceScenarioTest @Autowired constructor(
         assertMoney(billings.vacancy(a).entry("Personen").proportionalPrice, "300")
         assertMoney(billings.vacancy(b).entry("Personen").proportionalPrice, "300")
     }
+
+    @Test
+    fun s20ContractInvoiceAcrossYearsIsBilledOnce() {
+        scenario.landlord()
+        val m1 = scenario.tenant("M1")
+        val contract = scenario.contract(scenario.flat("A", 60), m1, 2, "2018-01-01", "2019-12-31")
+        scenario.contractInvoice("Heizung", "1200", contract, "2018-07-01", "2019-06-30")
+
+        // 6 of the 12 invoice months are in each year: 1200 * 6/12 = 600
+        assertMoney(billings(2018).of(m1).entry("Heizung").proportionalPrice, "600")
+        assertMoney(billings(2019).of(m1).entry("Heizung").proportionalPrice, "600")
+    }
+
+    @Test
+    fun s21ContractInvoiceAcrossYearsWithContractEndingInFirstYear() {
+        scenario.landlord()
+        val m1 = scenario.tenant("M1")
+        val contract = scenario.contract(scenario.flat("A", 60), m1, 2, "2018-01-01", "2018-12-31")
+        scenario.contractInvoice("Heizung", "1200", contract, "2018-07-01", "2019-06-30")
+
+        // invoice and contract share Jul-Dec 2018 (6 months), all of them in 2018: 1200 * 6/6 = 1200, nothing left for 2019
+        assertMoney(billings(2018).of(m1).entry("Heizung").proportionalPrice, "1200")
+        assertThat(billings(2019).map { it.tenant.id }).doesNotContain(m1.id)
+    }
+
+    @Test
+    fun s22ContractInvoiceIsLongerThanContract() {
+        scenario.landlord()
+        val m1 = scenario.tenant("M1")
+        val contract = scenario.contract(scenario.flat("A", 60), m1, 2, "2019-01-01", "2019-05-31")
+        scenario.contractInvoice("Heizung", "120", contract)
+
+        // invoice and contract share Jan-May (5 months), all of them in 2019: 120 * 5/5 = 120
+        assertMoney(billings().of(m1).entry("Heizung").proportionalPrice, "120")
+    }
 }
