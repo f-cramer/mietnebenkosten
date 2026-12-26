@@ -1,11 +1,9 @@
 package de.cramer.nebenkosten
 
+import de.cramer.nebenkosten.testsupport.IntegrationTest
 import org.junit.jupiter.api.Test
-import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.context.annotation.Import
 
-@SpringBootTest
-@Import(TestcontainersConfiguration::class)
+@IntegrationTest
 class MietnebenkostenApplicationTests {
 
     @Test
