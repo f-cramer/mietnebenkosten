@@ -7,6 +7,7 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo
 import de.cramer.nebenkosten.extensions.getLengthInMonths
 import de.cramer.nebenkosten.extensions.toInternalBigDecimal
 import java.math.BigDecimal
+import java.time.Clock
 
 @JsonTypeInfo(use = JsonTypeInfo.Id.MINIMAL_CLASS, include = JsonTypeInfo.As.PROPERTY)
 @JsonSubTypes(Type(ByAreaSplitAlgorithm::class), Type(ByPersonsSplitAlgorithm::class), Type(LinearSplitAlgorithm::class))
@@ -15,7 +16,7 @@ sealed class SplitAlgorithm(
     @JsonIgnore val unit: String,
 ) {
 
-    abstract fun split(invoice: Invoice, billingPeriods: Collection<BillingPeriod>): List<InvoiceSplit>
+    abstract fun split(invoice: Invoice, billingPeriods: Collection<BillingPeriod>, clock: Clock = Clock.systemDefaultZone()): List<InvoiceSplit>
 
     abstract fun mergeValues(values: Collection<BigDecimal>): BigDecimal?
 
@@ -40,24 +41,24 @@ sealed class SplitAlgorithm(
 
 abstract class ByTimeSplitAlgorithm(type: SplitAlgorithmType, unit: String) : SplitAlgorithm(type, unit) {
 
-    override fun split(invoice: Invoice, billingPeriods: Collection<BillingPeriod>): List<InvoiceSplit> {
-        val totalLength = invoice.period.getLengthInMonths().toInternalBigDecimal()
-        val total = getTotal(invoice, billingPeriods)
+    override fun split(invoice: Invoice, billingPeriods: Collection<BillingPeriod>, clock: Clock): List<InvoiceSplit> {
+        val totalLength = invoice.period.getLengthInMonths(clock).toInternalBigDecimal()
+        val total = getTotal(invoice, billingPeriods, clock)
         return billingPeriods
             .map {
-                val (splittedValue, splittedPrice) = getNewPrice(invoice, totalLength, it, total)
+                val (splittedValue, splittedPrice) = getNewPrice(invoice, totalLength, it, total, clock)
                 InvoiceSplit(invoice, it, total, splittedValue, splittedPrice)
             }
     }
 
-    protected abstract fun getPart(invoice: Invoice, billingPeriod: BillingPeriod): BigDecimal
+    protected abstract fun getPart(invoice: Invoice, billingPeriod: BillingPeriod, clock: Clock): BigDecimal
 
-    protected abstract fun getTotal(invoice: Invoice, billingPeriods: Collection<BillingPeriod>): BigDecimal
+    protected abstract fun getTotal(invoice: Invoice, billingPeriods: Collection<BillingPeriod>, clock: Clock): BigDecimal
 
-    protected open fun getNewPrice(invoice: Invoice, totalLength: BigDecimal, billingPeriod: BillingPeriod, total: BigDecimal): Pair<BigDecimal, MonetaryAmount> =
+    protected open fun getNewPrice(invoice: Invoice, totalLength: BigDecimal, billingPeriod: BillingPeriod, total: BigDecimal, clock: Clock): Pair<BigDecimal, MonetaryAmount> =
         if (billingPeriod.period.isOverlapping(invoice.period)) {
-            val billingPeriodLength = billingPeriod.period.intersect(invoice.period).getLengthInMonths().toInternalBigDecimal()
-            val part = getPart(invoice, billingPeriod)
+            val billingPeriodLength = billingPeriod.period.intersect(invoice.period).getLengthInMonths(clock).toInternalBigDecimal()
+            val part = getPart(invoice, billingPeriod, clock)
             val factor = billingPeriodLength / totalLength * part / total
             Pair(part, invoice.price * factor)
         } else {
@@ -67,9 +68,9 @@ abstract class ByTimeSplitAlgorithm(type: SplitAlgorithmType, unit: String) : Sp
 
 object ByAreaSplitAlgorithm : ByTimeSplitAlgorithm(SplitAlgorithmType.ByArea, "m²") {
 
-    override fun getPart(invoice: Invoice, billingPeriod: BillingPeriod): BigDecimal = billingPeriod.contract.flat.area.toInternalBigDecimal()
+    override fun getPart(invoice: Invoice, billingPeriod: BillingPeriod, clock: Clock): BigDecimal = billingPeriod.contract.flat.area.toInternalBigDecimal()
 
-    override fun getTotal(invoice: Invoice, billingPeriods: Collection<BillingPeriod>): BigDecimal = billingPeriods.asSequence()
+    override fun getTotal(invoice: Invoice, billingPeriods: Collection<BillingPeriod>, clock: Clock): BigDecimal = billingPeriods.asSequence()
         .map { it.contract.flat }
         .distinct()
         .sumOf { it.area }
@@ -83,11 +84,11 @@ data class ByPersonsSplitAlgorithm(
     private val personFallback: PersonFallback,
 ) : SplitAlgorithm(SplitAlgorithmType.ByPersons, "PM") {
 
-    override fun split(invoice: Invoice, billingPeriods: Collection<BillingPeriod>): List<InvoiceSplit> {
-        val totalPersonMonths = getTotal(invoice, billingPeriods)
+    override fun split(invoice: Invoice, billingPeriods: Collection<BillingPeriod>, clock: Clock): List<InvoiceSplit> {
+        val totalPersonMonths = getTotal(invoice, billingPeriods, clock)
         return billingPeriods
             .map {
-                val (splittedValue, splittedPrice) = getNewPrice(invoice, it, totalPersonMonths)
+                val (splittedValue, splittedPrice) = getNewPrice(invoice, it, totalPersonMonths, clock)
                 InvoiceSplit(invoice, it, totalPersonMonths, splittedValue, splittedPrice)
             }
     }
@@ -95,29 +96,29 @@ data class ByPersonsSplitAlgorithm(
     override fun mergeValues(values: Collection<BigDecimal>): BigDecimal? =
         if (values.isEmpty()) null else values.sumOf { it }
 
-    private fun getNewPrice(invoice: Invoice, billingPeriod: BillingPeriod, total: BigDecimal): Pair<BigDecimal, MonetaryAmount> =
+    private fun getNewPrice(invoice: Invoice, billingPeriod: BillingPeriod, total: BigDecimal, clock: Clock): Pair<BigDecimal, MonetaryAmount> =
         if (billingPeriod.period.isOverlapping(invoice.period)) {
-            val part = getPart(invoice, billingPeriod)
+            val part = getPart(invoice, billingPeriod, clock)
             Pair(part, invoice.price * part / total)
         } else {
             Pair(BigDecimal.ZERO, MonetaryAmount())
         }
 
-    private fun getPart(invoice: Invoice, billingPeriod: BillingPeriod): BigDecimal =
-        (billingPeriod.contract.persons * billingPeriod.period.intersect(invoice.period).getLengthInMonths()).toInternalBigDecimal()
+    private fun getPart(invoice: Invoice, billingPeriod: BillingPeriod, clock: Clock): BigDecimal =
+        (billingPeriod.contract.persons * billingPeriod.period.intersect(invoice.period).getLengthInMonths(clock)).toInternalBigDecimal()
 
-    private fun getTotal(invoice: Invoice, billingPeriods: Collection<BillingPeriod>): BigDecimal {
-        val simpleTotal = billingPeriods.sumOf { getPart(invoice, it) }
-        val additional = personFallback.getTotalFallbackTime(invoice, billingPeriods)
+    private fun getTotal(invoice: Invoice, billingPeriods: Collection<BillingPeriod>, clock: Clock): BigDecimal {
+        val simpleTotal = billingPeriods.sumOf { getPart(invoice, it, clock) }
+        val additional = personFallback.getTotalFallbackTime(invoice, billingPeriods, clock)
         return simpleTotal + additional
     }
 }
 
 object LinearSplitAlgorithm : ByTimeSplitAlgorithm(SplitAlgorithmType.Linear, "") {
 
-    override fun getPart(invoice: Invoice, billingPeriod: BillingPeriod): BigDecimal = BigDecimal.ONE
+    override fun getPart(invoice: Invoice, billingPeriod: BillingPeriod, clock: Clock): BigDecimal = BigDecimal.ONE
 
-    override fun getTotal(invoice: Invoice, billingPeriods: Collection<BillingPeriod>): BigDecimal =
+    override fun getTotal(invoice: Invoice, billingPeriods: Collection<BillingPeriod>, clock: Clock): BigDecimal =
         billingPeriods.asSequence()
             .map { it.contract.flat }
             .distinct()
