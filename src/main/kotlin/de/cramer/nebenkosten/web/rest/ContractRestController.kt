@@ -22,13 +22,19 @@ class ContractRestController(
     fun getAllContracts(): List<Contract> = service.getContracts()
 
     @PutMapping
-    fun createContract(@RequestBody form: ContractForm): Contract = service.createContract(form)
+    fun createContract(@RequestBody form: ContractForm): Contract {
+        form.validate()
+        return service.createContract(form)
+    }
 
     @GetMapping("{id}")
     fun getContractById(@PathVariable("id") id: Long): Contract = service.getContract(id)
 
     @PostMapping("{id}")
-    fun editContract(@PathVariable("id") id: Long, @RequestBody form: ContractForm): Contract = service.editContract(id, form)
+    fun editContract(@PathVariable("id") id: Long, @RequestBody form: ContractForm): Contract {
+        form.validate()
+        return service.editContract(id, form)
+    }
 
     @DeleteMapping("{id}")
     fun deleteContract(@PathVariable("id") id: Long): Unit = service.deleteContract(id)

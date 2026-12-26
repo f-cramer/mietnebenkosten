@@ -14,8 +14,11 @@ import org.springframework.security.test.context.support.WithMockUser
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
+import org.springframework.util.LinkedMultiValueMap
 
 @IntegrationTest
 @WithMockUser
@@ -52,5 +55,124 @@ class ErrorStatusTest @Autowired constructor(
     @Test
     fun `invalid year parameter returns 400`() {
         mockMvc.perform(get("/flats?year=abc")).andExpect(status().isBadRequest)
+    }
+
+    @Test
+    fun `invoice with start after end via REST returns 400`() {
+        mockMvc.perform(
+            put("/api/invoices")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """{"description":"Wasser","priceInCent":1000,"type":"General","splitAlgorithmType":"ByArea","order":0,""" +
+                        """"start":"2019-12-31","end":"2019-01-01"}""",
+                ),
+        ).andExpect(status().isBadRequest)
+    }
+
+    @Test
+    fun `general invoice without split algorithm via REST returns 400`() {
+        mockMvc.perform(
+            put("/api/invoices")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """{"description":"Wasser","priceInCent":1000,"type":"General","splitAlgorithmType":null,"order":0,""" +
+                        """"start":"2019-01-01","end":"2019-12-31"}""",
+                ),
+        ).andExpect(status().isBadRequest)
+    }
+
+    @Test
+    fun `contract with start after end via REST returns 400`() {
+        val flat = scenario.flat("A", 60)
+        val tenant = scenario.tenant("M1")
+
+        mockMvc.perform(
+            put("/api/contracts")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"flatId":${flat.id},"tenantId":${tenant.id},"persons":1,"start":"2019-12-31","end":"2019-01-01"}"""),
+        ).andExpect(status().isBadRequest)
+    }
+
+    @Test
+    fun `landlord with start after end via REST returns 400`() {
+        mockMvc.perform(
+            put("/api/landlords")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(landlordJson(start = 2020, end = 2019)),
+        ).andExpect(status().isBadRequest)
+    }
+
+    @Test
+    fun `editing a landlord with start after end via REST returns 400`() {
+        val landlord = scenario.landlord()
+
+        mockMvc.perform(
+            post("/api/landlords/${landlord.id}")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(landlordJson(start = 2020, end = 2019)),
+        ).andExpect(status().isBadRequest)
+    }
+
+    @Test
+    fun `creating a contract with start after end via form redirects with error`() {
+        val flat = scenario.flat("A", 60)
+        val tenant = scenario.tenant("M1")
+
+        // redirectAttributes["error"] adds a normal redirect attribute (no flash attribute), so it ends up in the URL
+        mockMvc.perform(
+            post("/contracts/create")
+                .with(csrf())
+                .param("flat", flat.id.toString())
+                .param("tenant", tenant.id.toString())
+                .param("persons", "1")
+                .param("start", "2019-12-31")
+                .param("end", "2019-01-01"),
+        ).andExpect(status().is3xxRedirection)
+            .andExpect(redirectedUrl("/contracts?error=create&errorMessage="))
+    }
+
+    @Test
+    fun `creating a landlord with start after end via form redirects with error`() {
+        mockMvc.perform(
+            post("/landlords/create")
+                .with(csrf())
+                .params(landlordParams(start = "2020", end = "2019")),
+        ).andExpect(status().is3xxRedirection)
+            .andExpect(redirectedUrl("/landlords?error=create"))
+    }
+
+    @Test
+    fun `editing a landlord with start after end via form redirects with error`() {
+        val landlord = scenario.landlord()
+
+        mockMvc.perform(
+            post("/landlords/edit/${landlord.id}")
+                .with(csrf())
+                .params(landlordParams(start = "2020", end = "2019")),
+        ).andExpect(status().is3xxRedirection)
+            .andExpect(redirectedUrl("/landlords/show/${landlord.id}?error=edit"))
+    }
+
+    private fun landlordJson(start: Int, end: Int) =
+        """{"firstName":"Erika","lastName":"Muster","street":"Hauptstrasse","houseNumber":1,"zipCode":"12345","city":"Musterstadt",""" +
+            """"iban":"DE02120300000000202051","start":"$start","end":"$end"}"""
+
+    private fun landlordParams(start: String, end: String) = LinkedMultiValueMap<String, String>().apply {
+        mapOf(
+            "firstName" to "Erika",
+            "lastName" to "Muster",
+            "street" to "Hauptstrasse",
+            "houseNumber" to "1",
+            "zipCode" to "12345",
+            "city" to "Musterstadt",
+            "iban" to "DE02120300000000202051",
+            "start" to start,
+            "end" to end,
+        ).forEach { (key, value) -> add(key, value) }
     }
 }

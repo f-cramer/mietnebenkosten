@@ -47,7 +47,9 @@ class LandlordController(
         @RequestParam("start") start: Year,
         @RequestParam("end", required = false) end: Year?,
     ): String = try {
-        landlordService.createLandlord(LandlordForm(firstName, lastName, street, houseNumber, zipCode, city, country, iban, start, end))
+        val form = LandlordForm(firstName, lastName, street, houseNumber, zipCode, city, country, iban, start, end)
+        form.validate()
+        landlordService.createLandlord(form)
         "redirect:/landlords"
     } catch (e: Exception) {
         log.debug(e.message, e)
@@ -77,7 +79,9 @@ class LandlordController(
         @RequestParam("start") start: Year,
         @RequestParam("end", required = false) end: Year?,
     ): String = try {
-        landlordService.editLandlord(id, LandlordForm(firstName, lastName, street, houseNumber, zipCode, city, country, iban, start, end))
+        val form = LandlordForm(firstName, lastName, street, houseNumber, zipCode, city, country, iban, start, end)
+        form.validate()
+        landlordService.editLandlord(id, form)
         "redirect:/landlords"
     } catch (e: Exception) {
         log.error(e.message, e)

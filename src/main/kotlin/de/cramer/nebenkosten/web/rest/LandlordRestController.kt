@@ -22,13 +22,19 @@ class LandlordRestController(
     fun getAllLandlords(): List<Landlord> = service.getLandlords()
 
     @PutMapping
-    fun createLandlord(@RequestBody form: LandlordForm): Landlord = service.createLandlord(form)
+    fun createLandlord(@RequestBody form: LandlordForm): Landlord {
+        form.validate()
+        return service.createLandlord(form)
+    }
 
     @GetMapping("{id}")
     fun getLandlordById(@PathVariable("id") id: Long): Landlord = service.getLandlord(id)
 
     @PostMapping("{id}")
-    fun editLandlord(@PathVariable("id") id: Long, @RequestBody form: LandlordForm): Landlord = service.editLandlord(id, form)
+    fun editLandlord(@PathVariable("id") id: Long, @RequestBody form: LandlordForm): Landlord {
+        form.validate()
+        return service.editLandlord(id, form)
+    }
 
     @DeleteMapping("{id}")
     fun deleteLandlord(@PathVariable("id") id: Long): Unit = service.deleteLandlord(id)
