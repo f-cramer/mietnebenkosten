@@ -198,6 +198,19 @@ class ErrorStatusTest @Autowired constructor(
             .andExpect(redirectedUrl("/landlords/show/${landlord.id}?error=edit&errorMessage=error.period.startAfterEnd"))
     }
 
+    @Test
+    fun `failed editing of a flat via form redirects to the flat`() {
+        // there is no flat with this id, so editing it fails
+        mockMvc.perform(
+            post("/flats/edit/999999")
+                .with(csrf())
+                .param("name", "Erdgeschoss")
+                .param("area", "60")
+                .param("order", "0"),
+        ).andExpect(status().is3xxRedirection)
+            .andExpect(redirectedUrl("/flats/show/999999?error=edit&errorMessage="))
+    }
+
     private fun landlordJson(start: Int, end: Int) =
         """{"firstName":"Erika","lastName":"Muster","street":"Hauptstrasse","houseNumber":1,"zipCode":"12345","city":"Musterstadt",""" +
             """"iban":"DE02120300000000202051","start":"$start","end":"$end"}"""

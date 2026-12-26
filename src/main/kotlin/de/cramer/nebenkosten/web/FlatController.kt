@@ -71,7 +71,7 @@ class FlatController(
         log.error(e.message, e)
         redirectAttributes["error"] = "edit"
         redirectAttributes["errorMessage"] = e.message ?: ""
-        "redirect:/flats/show/$name"
+        "redirect:/flats/show/$id"
     }
 
     @PostMapping("delete/{id}")
