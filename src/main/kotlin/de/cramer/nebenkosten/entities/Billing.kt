@@ -28,7 +28,7 @@ data class Billing(
     companion object {
         private val PERIOD_COMPARATOR = compareBy<LocalDatePeriod> { it.start }.thenBy { it.end }
         private val PERIODS_COMPARATOR: Comparator<List<LocalDatePeriod>> = Comparator { o1, o2 ->
-            for (i in 0..min(o1.size, o2.size)) {
+            for (i in 0 until min(o1.size, o2.size)) {
                 val result = PERIOD_COMPARATOR.compare(o1[i], o2[i])
                 if (result != 0) {
                     return@Comparator result
