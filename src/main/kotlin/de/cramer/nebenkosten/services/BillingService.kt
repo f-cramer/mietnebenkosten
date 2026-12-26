@@ -21,6 +21,7 @@ import org.springframework.context.MessageSource
 import org.springframework.stereotype.Service
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.time.Clock
 import java.time.LocalDate
 import java.time.Year
 import java.util.Locale
@@ -33,6 +34,7 @@ class BillingService(
     private val invoiceService: InvoiceService,
     private val landlordService: LandlordService,
     private val messageSource: MessageSource,
+    private val clock: Clock,
 ) {
     fun createBillings(year: Year, locale: Locale, rounded: Boolean = false): List<Billing> = createBillings(LocalDatePeriod.ofYear(year), locale, rounded)
 
@@ -64,7 +66,7 @@ class BillingService(
         .toList()
 
     private fun Invoice.splitByContract(billingPeriods: List<BillingPeriod>): List<InvoiceSplit> = when (this) {
-        is GeneralInvoice -> splitAlgorithm.split(this, billingPeriods)
+        is GeneralInvoice -> splitAlgorithm.split(this, billingPeriods, clock)
         is ContractInvoice -> listOf(InvoiceSplit(this, BillingPeriod(contract, period.intersect(contract.period)), null, null, price))
         else -> error("unsupported invoice type $this")
     }
