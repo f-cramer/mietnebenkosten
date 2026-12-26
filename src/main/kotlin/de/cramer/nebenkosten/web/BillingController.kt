@@ -2,6 +2,7 @@ package de.cramer.nebenkosten.web
 
 import de.cramer.nebenkosten.entities.Billing
 import de.cramer.nebenkosten.exceptions.NoLandlordFoundException
+import de.cramer.nebenkosten.exceptions.NotFoundException
 import de.cramer.nebenkosten.extensions.set
 import de.cramer.nebenkosten.reports.BillingExporter
 import de.cramer.nebenkosten.services.BillingService
@@ -90,7 +91,8 @@ class BillingController(
 
     private fun getResource(year: Year, tenantId: Long, locale: Locale): Pair<Billing, ByteArrayResource> {
         val billing = billingService.createBillings(year, locale, true)
-            .first { it.tenant.id == tenantId }
+            .firstOrNull { it.tenant.id == tenantId }
+            ?: throw NotFoundException()
         val pdfData = billingExporter.export(billing, locale)
         val resource = ByteArrayResource(pdfData)
         return Pair(billing, resource)
