@@ -481,7 +481,7 @@ class BillingServiceScenarioTest @Autowired constructor(
         val contract = scenario.contract(scenario.flat("A", 60), m1, 2, "2018-01-01", "2018-12-31")
         scenario.contractInvoice("Heizung", "1200", contract, "2018-07-01", "2019-06-30")
 
-        // invoice and contract share Jul-Dec 2018 (6 months), all of them in 2018: 1200 * 6/6 = 1200, nothing left for 2019
+        // the contract touches the invoice only in 2018, so 2018 bears all 12 months: 1200 * 12/12 = 1200, nothing left for 2019
         assertMoney(billings(2018).of(m1).entry("Heizung").proportionalPrice, "1200")
         assertThat(billings(2019).map { it.tenant.id }).doesNotContain(m1.id)
     }
@@ -493,7 +493,43 @@ class BillingServiceScenarioTest @Autowired constructor(
         val contract = scenario.contract(scenario.flat("A", 60), m1, 2, "2019-01-01", "2019-05-31")
         scenario.contractInvoice("Heizung", "120", contract)
 
-        // invoice and contract share Jan-May (5 months), all of them in 2019: 120 * 5/5 = 120
+        // the contract touches the invoice only in 2019, so 2019 bears all 12 months: 120 * 12/12 = 120
         assertMoney(billings().of(m1).entry("Heizung").proportionalPrice, "120")
+    }
+
+    @Test
+    fun s23ContractEndsWithinInvoiceAcrossYears() {
+        scenario.landlord()
+        val m1 = scenario.tenant("M1")
+        val contract = scenario.contract(scenario.flat("A", 60), m1, 2, "2018-01-01", "2019-03-31")
+        scenario.contractInvoice("Heizung", "1200", contract, "2018-07-01", "2019-06-30")
+
+        // 2018 bears Jul-Dec: 1200 * 6/12 = 600; 2019 is the last year and also bears Apr-Jun after the contract: 1200 * (3 + 3)/12 = 600
+        assertMoney(billings(2018).of(m1).entry("Heizung").proportionalPrice, "600")
+        assertMoney(billings(2019).of(m1).entry("Heizung").proportionalPrice, "600")
+    }
+
+    @Test
+    fun s24ContractStartsWithinInvoiceAcrossYears() {
+        scenario.landlord()
+        val m1 = scenario.tenant("M1")
+        val contract = scenario.contract(scenario.flat("A", 60), m1, 2, "2018-10-01", "2019-12-31")
+        scenario.contractInvoice("Heizung", "1200", contract, "2018-07-01", "2019-06-30")
+
+        // 2018 is the first year and also bears Jul-Sep before the contract: 1200 * (3 + 3)/12 = 600; 2019 bears Jan-Jun: 1200 * 6/12 = 600
+        assertMoney(billings(2018).of(m1).entry("Heizung").proportionalPrice, "600")
+        assertMoney(billings(2019).of(m1).entry("Heizung").proportionalPrice, "600")
+    }
+
+    @Test
+    fun s25ContractStartsInSecondYearOfInvoice() {
+        scenario.landlord()
+        val m1 = scenario.tenant("M1")
+        val contract = scenario.contract(scenario.flat("A", 60), m1, 2)
+        scenario.contractInvoice("Heizung", "1200", contract, "2018-07-01", "2019-06-30")
+
+        // the contract touches the invoice only in 2019, so 2019 bears all 12 months: 1200 * 12/12 = 1200
+        assertThat(billings(2018).map { it.tenant.id }).doesNotContain(m1.id)
+        assertMoney(billings(2019).of(m1).entry("Heizung").proportionalPrice, "1200")
     }
 }

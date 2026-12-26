@@ -75,17 +75,26 @@ class BillingService(
     }
 
     /**
-     * The tenant bears the whole invoice, but spread over all billing years by the months in which invoice and contract overlap.
-     * Returns `null` if none of these months lie within the [requestedPeriod].
+     * The tenant bears the whole invoice, spread over the billing years by the months of the invoice. The part of the invoice before
+     * the contract belongs to the first year in which the contract touches the invoice, the part after the contract to the last one.
+     * Returns `null` if the contract does not touch the invoice within the [requestedPeriod].
      */
     private fun ContractInvoice.splitByTime(requestedPeriod: LocalDatePeriod): InvoiceSplit? {
         val chargedPeriod = period.intersect(contract.period)
         if (!chargedPeriod.isOverlapping(requestedPeriod)) {
             return null
         }
-        val billedPeriod = chargedPeriod.intersect(requestedPeriod)
-        val share = billedPeriod.getLengthInMonths(clock).toInternalBigDecimal() / chargedPeriod.getLengthInMonths(clock).toInternalBigDecimal()
-        return InvoiceSplit(this, BillingPeriod(contract, billedPeriod), null, null, price * share)
+
+        val chargedEnd = chargedPeriod.end
+        val requestedEnd = requestedPeriod.end
+        val isFirstPeriod = chargedPeriod.start >= requestedPeriod.start
+        val isLastPeriod = requestedEnd == null || (chargedEnd != null && chargedEnd <= requestedEnd)
+        val billedPart = LocalDatePeriod(
+            start = if (isFirstPeriod) period.start else requestedPeriod.start,
+            end = if (isLastPeriod) period.end else requestedEnd,
+        )
+        val share = billedPart.getLengthInMonths(clock).toInternalBigDecimal() / period.getLengthInMonths(clock).toInternalBigDecimal()
+        return InvoiceSplit(this, BillingPeriod(contract, chargedPeriod.intersect(requestedPeriod)), null, null, price * share)
     }
 
     private fun Map.Entry<Contract, List<InvoiceSplit>>.toBilling(period: LocalDatePeriod): ContractBilling = ContractBilling(
