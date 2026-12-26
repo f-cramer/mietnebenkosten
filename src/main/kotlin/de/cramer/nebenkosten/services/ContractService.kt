@@ -34,6 +34,7 @@ class ContractService(
         }
 
         val contract = form.toContract().copy(id = id)
+        requireFlatIsAvailable(contract)
         if (invoiceRepository.findAllByContractId(id).any { !it.period.isOverlapping(contract.period) }) {
             throw ConflictException("error.contract.invoiceOutsideOfContract")
         }
@@ -42,10 +43,12 @@ class ContractService(
 
     fun createContract(form: ContractForm): Contract {
         val contract = form.toContract()
+        requireFlatIsAvailable(contract)
+        return repository.save(contract)
+    }
 
-        if (getContractsByFlatAndPeriod(contract.flat, contract.period).isEmpty()) {
-            return repository.save(contract)
-        } else {
+    private fun requireFlatIsAvailable(contract: Contract) {
+        if (getContractsByFlatAndPeriod(contract.flat, contract.period).any { it.id != contract.id }) {
             throw ConflictException("error.contract.flatAlreadyInUse")
         }
     }

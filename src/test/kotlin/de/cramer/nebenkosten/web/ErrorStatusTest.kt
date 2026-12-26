@@ -53,6 +53,21 @@ class ErrorStatusTest @Autowired constructor(
     }
 
     @Test
+    fun `editing a contract into an overlapping one via REST returns 409`() {
+        val flat = scenario.flat("A", 60)
+        val tenant = scenario.tenant("M1")
+        val contract = scenario.contract(flat, tenant, 2)
+        scenario.contract(flat, scenario.tenant("M2"), 1, "2020-01-01", "2020-12-31")
+
+        mockMvc.perform(
+            post("/api/contracts/${contract.id}")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"flatId":${flat.id},"tenantId":${tenant.id},"persons":2,"start":"2019-01-01","end":"2020-01-31"}"""),
+        ).andExpect(status().isConflict)
+    }
+
+    @Test
     fun `invalid year parameter returns 400`() {
         mockMvc.perform(get("/flats?year=abc")).andExpect(status().isBadRequest)
     }

@@ -99,6 +99,44 @@ class ServiceRulesTest @Autowired constructor(
         assertThat(contractService.getContract(contract.id).period).isEqualTo(period("2019-01-01", "2019-06-30"))
     }
 
+    @Test
+    fun extendingAContractIntoItsFollowUpContractIsRejected() {
+        val a = scenario.flat("A", 50)
+        val contract = scenario.contract(a, scenario.tenant("Erster"), 1)
+        scenario.contract(a, scenario.tenant("Zweiter"), 1, "2020-01-01", null)
+
+        assertThatThrownBy { edit(contract, end = "2020-01-01") }
+            .isInstanceOf(ConflictException::class.java)
+            .hasMessage("error.contract.flatAlreadyInUse")
+
+        assertThat(contractService.getContract(contract.id).period).isEqualTo(year2019())
+    }
+
+    @Test
+    fun movingAContractToAnOccupiedFlatIsRejected() {
+        val a = scenario.flat("A", 50)
+        val b = scenario.flat("B", 50)
+        val contract = scenario.contract(a, scenario.tenant("Erster"), 1)
+        scenario.contract(b, scenario.tenant("Zweiter"), 1)
+
+        assertThatThrownBy { edit(contract, flat = b) }
+            .isInstanceOf(ConflictException::class.java)
+            .hasMessage("error.contract.flatAlreadyInUse")
+
+        assertThat(contractService.getContract(contract.id).flat).isEqualTo(a)
+    }
+
+    @Test
+    fun editingAContractWithoutCollisionIsAllowed() {
+        val a = scenario.flat("A", 50)
+        val contract = scenario.contract(a, scenario.tenant("Erster"), 1)
+        scenario.contract(a, scenario.tenant("Zweiter"), 1, "2020-01-01", null)
+
+        edit(contract, persons = 3)
+
+        assertThat(contractService.getContract(contract.id).persons).isEqualTo(3)
+    }
+
     private fun edit(contract: Contract, flat: Flat = contract.flat, persons: Int = contract.persons, end: String = "2019-12-31"): Contract =
         contractService.editContract(contract.id, ContractForm(flat.id, contract.tenant.id, persons, contract.period.start, date(end)))
 }
