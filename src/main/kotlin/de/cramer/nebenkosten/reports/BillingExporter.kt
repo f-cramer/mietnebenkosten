@@ -143,17 +143,7 @@ class BillingExporter(
     }
     """.trimIndent()
 
-    private fun Billing.getPeriodFormatted(): String = when (periods.size) {
-        0 -> error("cannot format empty billing periods")
-        1 -> periods.single().format()
-        else -> buildString {
-            val size = periods.size
-            for ((index, period) in periods.withIndex()) {
-                append(period.format())
-                append(if (index < size - 1) ", " else " und ")
-            }
-        }
-    }
+    private fun Billing.getPeriodFormatted(): String = joinPeriods(periods.map { it.format() })
 
     private fun LocalDatePeriod.format() = if (end != null) {
         "vom ${getStartFormatted()} bis zum ${getEndFormatted()}"
@@ -192,4 +182,11 @@ class BillingExporter(
 
         override fun getKeys(): Enumeration<String> = Collections.emptyEnumeration()
     }
+}
+
+/** Joins the formatted periods of a billing to a German enumeration, e.g. "a, b und c". */
+internal fun joinPeriods(periods: List<String>): String = when (periods.size) {
+    0 -> error("cannot format empty billing periods")
+    1 -> periods.single()
+    else -> periods.dropLast(1).joinToString(", ") + " und " + periods.last()
 }
