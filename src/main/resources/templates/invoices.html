@@ -5,6 +5,9 @@
 <body>
 <div class="container">
     <nav th:replace="~{template.html :: navbar ('invoices')}"></nav>
+
+    <div class="row alert alert-danger" role="alert" th:unless="${#strings.isEmpty(errorMessage)}" th:text="${errorMessage}">Test-Fehlermeldung</div>
+
     <div class="row list-group list-group-striped">
         <a class="list-group-item list-group-item-action"
            th:each="invoice: ${invoices}"

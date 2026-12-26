@@ -17,6 +17,7 @@
     <div class="alert alert-danger" role="alert" th:if="${deletionError}">
         Beim Löschen der Rechnung ist ein Fehler aufgetreten.
     </div>
+    <div class="alert alert-danger" role="alert" th:unless="${deletionError || #strings.isEmpty(errorMessage)}" th:text="${errorMessage}">Test-Fehlermeldung</div>
 
     <table class="table table-striped align-middle">
         <tbody>

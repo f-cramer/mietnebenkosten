@@ -84,6 +84,21 @@ class ErrorStatusTest @Autowired constructor(
     }
 
     @Test
+    fun `contract invoice outside of the contract period via REST returns 400`() {
+        val contract = scenario.contract(scenario.flat("A", 60), scenario.tenant("M1"), 2, "2019-01-01", "2019-06-30")
+
+        mockMvc.perform(
+            put("/api/invoices")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """{"description":"Heizung","priceInCent":1000,"type":"Contract","contract":${contract.id},"order":0,""" +
+                        """"start":"2019-07-01","end":"2019-12-31"}""",
+                ),
+        ).andExpect(status().isBadRequest)
+    }
+
+    @Test
     fun `contract with start after end via REST returns 400`() {
         val flat = scenario.flat("A", 60)
         val tenant = scenario.tenant("M1")

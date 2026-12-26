@@ -1,5 +1,6 @@
 package de.cramer.nebenkosten.services
 
+import de.cramer.nebenkosten.exceptions.BadRequestException
 import de.cramer.nebenkosten.exceptions.ConflictException
 import de.cramer.nebenkosten.testsupport.IntegrationTest
 import de.cramer.nebenkosten.testsupport.Scenario
@@ -35,5 +36,25 @@ class ServiceRulesTest @Autowired constructor(
         val followUp = scenario.contract(a, scenario.tenant("Zweiter"), 1, "2020-01-01", null)
 
         assertThat(contractService.getContract(followUp.id).id).isEqualTo(followUp.id)
+    }
+
+    @Test
+    fun contractInvoiceOutsideOfContractPeriodIsRejected() {
+        val contract = scenario.contract(scenario.flat("A", 50), scenario.tenant("Mieter"), 1, "2019-01-01", "2019-06-30")
+
+        assertThatThrownBy { scenario.contractInvoice("Heizung", "100", contract, "2019-07-01", "2019-12-31") }
+            .isInstanceOf(BadRequestException::class.java)
+            .message().isNotBlank()
+
+        assertThat(invoiceService.getInvoices(includeClosed = true)).isEmpty()
+    }
+
+    @Test
+    fun contractInvoiceSharingASingleDayWithTheContractIsAllowed() {
+        val contract = scenario.contract(scenario.flat("A", 50), scenario.tenant("Mieter"), 1, "2019-01-01", "2019-06-30")
+
+        val invoice = scenario.contractInvoice("Heizung", "100", contract, "2019-06-30", "2019-12-31")
+
+        assertThat(invoiceService.getInvoice(invoice.id).id).isEqualTo(invoice.id)
     }
 }
