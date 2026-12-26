@@ -352,4 +352,43 @@ class BillingServiceScenarioTest @Autowired constructor(
         assertValue(m1Billing.entry("Personen").totalValue, "42")
         assertMoney(billings.of(m2).entry("Personen").proportionalPrice, "85.714286")
     }
+
+    @Test
+    fun s14SingleContractInHouseWithVacantFlat() {
+        scenario.landlord()
+        val a = scenario.flat("A", 60)
+        val b = scenario.flat("B", 40)
+        val m1 = scenario.tenant("M1")
+        scenario.contract(a, m1, 2)
+        scenario.generalInvoice("Fläche", "1000", SplitAlgorithmType.ByArea)
+        scenario.generalInvoice("Personen", "300", SplitAlgorithmType.ByPersons)
+
+        val billings = billings()
+
+        assertThat(billings).hasSize(2)
+        val vacancy = billings.vacancy(b)
+        // Fläche: 1000 * 60/100 = 600, 1000 * 40/100 = 400
+        assertMoney(billings.of(m1).entry("Fläche").proportionalPrice, "600")
+        assertMoney(vacancy.entry("Fläche").proportionalPrice, "400")
+        // Personen: person months M1 24, vacancy 0 -> M1 bears everything, no entry for the vacancy
+        assertMoney(billings.of(m1).entry("Personen").proportionalPrice, "300")
+        assertThat(vacancy.entries.map { it.invoice.description }).doesNotContain("Personen")
+    }
+
+    @Test
+    fun s15SingleContractInSingleFlatWithVacancy() {
+        scenario.landlord()
+        val a = scenario.flat("A", 60)
+        val m1 = scenario.tenant("M1")
+        scenario.contract(a, m1, 2, end = "2019-06-30")
+        scenario.generalInvoice("Fläche", "1000", SplitAlgorithmType.ByArea)
+
+        val billings = billings()
+
+        // only one flat: 1000 * 60/60 * 6/12 = 500 each for M1 (Jan-Jun) and the vacancy (Jul-Dec)
+        assertThat(billings).hasSize(2)
+        assertMoney(billings.of(m1).total, "500")
+        assertMoney(billings.vacancy(a).total, "500")
+        assertThat(billings.vacancy(a).periods).containsExactly(period("2019-07-01", "2019-12-31"))
+    }
 }

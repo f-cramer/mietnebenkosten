@@ -142,11 +142,9 @@ class BillingService(
 
     private fun List<BillingPeriod>.addVacancies(flats: List<Flat>, period: LocalDatePeriod, locale: Locale): List<BillingPeriod> {
         val tenantId = AtomicLong()
-        val list = if (this is MutableList<BillingPeriod>) this else toMutableList()
         // flats without any contract in the period have no billing period, they are vacant for the whole period
         val periodsByFlat = groupBy({ it.contract.flat }) { it.period }
-        list += flats.flatMap { flat -> getVacancies(flat, periodsByFlat[flat].orEmpty().toSet(), period, locale, tenantId) }
-        return list
+        return this + flats.flatMap { flat -> getVacancies(flat, periodsByFlat[flat].orEmpty().toSet(), period, locale, tenantId) }
     }
 
     private fun getVacancies(flat: Flat, billingPeriods: Set<LocalDatePeriod>, period: LocalDatePeriod, locale: Locale, tenantId: AtomicLong): List<BillingPeriod> {
