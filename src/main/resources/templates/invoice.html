@@ -11,13 +11,8 @@
     <form id="saveForm" method="post" th:unless="${askBeforeSave}" th:action="${invoice != null} ? @{/invoices/edit/{invoiceId}(invoiceId=${invoice.id})} : @{/invoices/create}"></form>
     <form id="deleteForm" method="post" onsubmit="return confirm('Rechnung wirklich löschen?')" th:action="${invoice != null} ? @{/invoices/delete/{invoiceId}(invoiceId=${invoice.id})} : ''"></form>
 
-    <div class="alert alert-danger" role="alert" th:if="${saveError}">
-        Beim Speichern der Rechnung ist ein Fehler aufgetreten.
-    </div>
-    <div class="alert alert-danger" role="alert" th:if="${deletionError}">
-        Beim Löschen der Rechnung ist ein Fehler aufgetreten.
-    </div>
-    <div class="alert alert-danger" role="alert" th:unless="${deletionError || #strings.isEmpty(errorMessage)}" th:text="${errorMessage}">Test-Fehlermeldung</div>
+    <div th:replace="~{template.html :: error (${saveError}, 'Beim Speichern der Rechnung ist ein Fehler aufgetreten.')}"></div>
+    <div th:replace="~{template.html :: error (${deletionError}, 'Beim Löschen der Rechnung ist ein Fehler aufgetreten.')}"></div>
 
     <table class="table table-striped align-middle">
         <tbody>

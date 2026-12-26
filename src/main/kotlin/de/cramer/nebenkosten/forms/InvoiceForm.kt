@@ -15,14 +15,17 @@ data class InvoiceForm(
     val end: LocalDate? = null,
 ) {
     fun validate() {
-        if (end == null || start > end) {
-            throw BadRequestException()
+        if (end == null) {
+            throw BadRequestException("error.invoice.missingEnd")
+        }
+        if (start > end) {
+            throw BadRequestException("error.period.startAfterEnd")
         }
         if (type == InvoiceType.General && splitAlgorithmType == null) {
-            throw BadRequestException()
+            throw BadRequestException("error.invoice.missingSplitAlgorithm")
         }
         if (type == InvoiceType.Contract && contract == null) {
-            throw BadRequestException()
+            throw BadRequestException("error.invoice.missingContract")
         }
     }
 }

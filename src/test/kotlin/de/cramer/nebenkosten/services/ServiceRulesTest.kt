@@ -51,7 +51,7 @@ class ServiceRulesTest @Autowired constructor(
 
         assertThatThrownBy { scenario.contractInvoice("Heizung", "100", contract, "2019-07-01", "2019-12-31") }
             .isInstanceOf(BadRequestException::class.java)
-            .message().isNotBlank()
+            .hasMessage("error.invoice.outsideOfContract")
 
         assertThat(invoiceService.getInvoices(includeClosed = true)).isEmpty()
     }

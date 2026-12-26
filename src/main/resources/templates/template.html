@@ -60,6 +60,14 @@
             </form>
         </dialog>
     </div>
+
+    <div th:fragment="error(show, text)" class="alert alert-danger" role="alert" th:if="${show}">
+        <th:block th:text="${text}">Allgemeine Fehlermeldung</th:block>
+        <!--/* errorMessage comes from the URL, so it is only shown if it is a known message key */-->
+        <th:block th:with="reason = ${#messages.msgOrNull(errorMessage)}">
+            <div th:if="${reason != null}" th:text="${reason}">Grund des Fehlers</div>
+        </th:block>
+    </div>
 </div>
 </body>
 </html>

@@ -15,7 +15,8 @@ class ErrorControllerAdvice {
         @RequestParam("errorMessage", defaultValue = "") errorMessage: String,
         model: Model,
     ) {
-        model["saveError"] = error.contains("save")
+        model["creationError"] = error.contains("create")
+        model["saveError"] = error.contains("edit") || error.contains("badRequest")
         model["deletionError"] = error.contains("delete")
         model["errorMessage"] = errorMessage
     }

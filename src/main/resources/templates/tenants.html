@@ -5,6 +5,11 @@
 <body>
 <div class="container">
     <nav th:replace="~{template.html :: navbar ('tenants')}"></nav>
+
+    <div class="row">
+        <div th:replace="~{template.html :: error (${creationError}, 'Beim Anlegen des Mieters ist ein Fehler aufgetreten.')}"></div>
+    </div>
+
     <div class="row form-check mb-2">
         <form id="includeHidden-form">
             <input id="includeHidden" name="includeHidden" class="form-check-input" type="checkbox" onclick="document.getElementById('includeHidden-form').submit()" th:checked="${includeHidden}">

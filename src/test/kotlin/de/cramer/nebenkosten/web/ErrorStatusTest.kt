@@ -173,7 +173,7 @@ class ErrorStatusTest @Autowired constructor(
                 .param("start", "2019-12-31")
                 .param("end", "2019-01-01"),
         ).andExpect(status().is3xxRedirection)
-            .andExpect(redirectedUrl("/contracts?error=create&errorMessage="))
+            .andExpect(redirectedUrl("/contracts?error=create&errorMessage=error.period.startAfterEnd"))
     }
 
     @Test
@@ -183,7 +183,7 @@ class ErrorStatusTest @Autowired constructor(
                 .with(csrf())
                 .params(landlordParams(start = "2020", end = "2019")),
         ).andExpect(status().is3xxRedirection)
-            .andExpect(redirectedUrl("/landlords?error=create"))
+            .andExpect(redirectedUrl("/landlords?error=create&errorMessage=error.period.startAfterEnd"))
     }
 
     @Test
@@ -195,7 +195,7 @@ class ErrorStatusTest @Autowired constructor(
                 .with(csrf())
                 .params(landlordParams(start = "2020", end = "2019")),
         ).andExpect(status().is3xxRedirection)
-            .andExpect(redirectedUrl("/landlords/show/${landlord.id}?error=edit"))
+            .andExpect(redirectedUrl("/landlords/show/${landlord.id}?error=edit&errorMessage=error.period.startAfterEnd"))
     }
 
     private fun landlordJson(start: Int, end: Int) =

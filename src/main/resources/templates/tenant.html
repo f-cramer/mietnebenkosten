@@ -9,12 +9,8 @@
     <form id="saveForm" method="post" th:action="${tenant != null} ? @{/tenants/edit/{tenantId}(tenantId=${tenant.id})} : @{/tenants/create}"></form>
     <form id="deleteForm" method="post" onsubmit="return confirm('Mieter wirklich löschen?')" th:action="${tenant != null} ? @{/tenants/delete/{tenantId}(tenantId=${tenant.id})} : ''"></form>
 
-    <div class="alert alert-danger" role="alert" th:if="${saveError}">
-        Beim Speichern des Mieters ist ein Fehler aufgetreten.
-    </div>
-    <div class="alert alert-danger" role="alert" th:if="${deletionError}">
-        Beim Löschen des Mieters ist ein Fehler aufgetreten. Der Mieter wird bereits an anderer Stelle genutzt (beispielsweise in einem Mietvertrag)
-    </div>
+    <div th:replace="~{template.html :: error (${saveError}, 'Beim Speichern des Mieters ist ein Fehler aufgetreten.')}"></div>
+    <div th:replace="~{template.html :: error (${deletionError}, 'Beim Löschen des Mieters ist ein Fehler aufgetreten. Der Mieter wird bereits an anderer Stelle genutzt (beispielsweise in einem Mietvertrag)')}"></div>
 
     <table class="table table-striped align-middle">
         <tbody>

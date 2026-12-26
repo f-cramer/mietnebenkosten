@@ -10,12 +10,8 @@
     <form id="saveForm" method="post" th:action="${flat != null} ? @{/flats/edit/{flatId}(flatId=${flat.id})} : @{/flats/create}"></form>
     <form id="deleteForm" method="post" onsubmit="return confirm('Wohnung wirklich löschen?')" th:action="${flat != null} ? @{/flats/delete/{flatId}(flatId=${flat.id})} : ''"></form>
 
-    <div class="alert alert-danger" role="alert" th:if="${saveError}">
-        Beim Speichern der Wohnung ist ein Fehler aufgetreten.
-    </div>
-    <div class="alert alert-danger" role="alert" th:if="${deletionError}">
-        Beim Löschen der Wohnung ist ein Fehler aufgetreten. Die Wohnung wird bereits an anderer Stelle genutzt (beispielsweise in einem Mietvertrag)
-    </div>
+    <div th:replace="~{template.html :: error (${saveError}, 'Beim Speichern der Wohnung ist ein Fehler aufgetreten.')}"></div>
+    <div th:replace="~{template.html :: error (${deletionError}, 'Beim Löschen der Wohnung ist ein Fehler aufgetreten. Die Wohnung wird bereits an anderer Stelle genutzt (beispielsweise in einem Mietvertrag)')}"></div>
 
     <table class="table table-striped align-middle">
         <tbody>

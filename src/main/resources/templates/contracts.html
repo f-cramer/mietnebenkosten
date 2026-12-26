@@ -6,10 +6,9 @@
 <div class="container">
     <nav th:replace="~{template.html :: navbar ('contracts')}"></nav>
 
-	<div class="row alert alert-danger" role="alert" th:if="${error}">
-		<object th:if="${error} == 'create'" th:remove="tag">Beim Anlegen des Mietvertrags ist ein Fehler aufgetreten.</object>
-		<object th:unless="${error} == 'create'" th:remove="tag">Ein unbekannter Fehler ist aufgetreten</object>
-	</div>
+    <div class="row">
+        <div th:replace="~{template.html :: error (${creationError}, 'Beim Anlegen des Mietvertrags ist ein Fehler aufgetreten.')}"></div>
+    </div>
 
 	<div class="row alert alert-warning" role="alert" th:if="${contractsByFlat.isEmpty()}">
 		Keine Wohnungen gefunden

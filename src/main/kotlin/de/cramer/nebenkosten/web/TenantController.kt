@@ -49,12 +49,15 @@ class TenantController(
         @RequestParam("gender") gender: Gender,
         @RequestParam("formOfAddress") formOfAddress: FormOfAddress,
         @RequestParam("hidden", defaultValue = "false") hidden: Boolean,
+        redirectAttributes: RedirectAttributes,
     ): String = try {
         tenantService.createTenant(TenantForm(firstName, lastName, street, houseNumber, zipCode, city, country, gender, formOfAddress, hidden))
         "redirect:/tenants"
     } catch (e: Exception) {
         log.debug(e.message, e)
-        "redirect:/tenants?error=create"
+        redirectAttributes["error"] = "create"
+        redirectAttributes["errorMessage"] = e.message ?: ""
+        "redirect:/tenants"
     }
 
     @GetMapping("show/{id}")
@@ -79,12 +82,15 @@ class TenantController(
         @RequestParam("gender") gender: Gender,
         @RequestParam("formOfAddress") formOfAddress: FormOfAddress,
         @RequestParam("hidden", defaultValue = "false") hidden: Boolean,
+        redirectAttributes: RedirectAttributes,
     ): String = try {
         tenantService.editTenant(id, TenantForm(firstName, lastName, street, houseNumber, zipCode, city, country, gender, formOfAddress, hidden))
         "redirect:/tenants"
     } catch (e: Exception) {
         log.error(e.message, e)
-        "redirect:/tenants/show/$id?error=edit"
+        redirectAttributes["error"] = "edit"
+        redirectAttributes["errorMessage"] = e.message ?: ""
+        "redirect:/tenants/show/$id"
     }
 
     @PostMapping("delete/{id}")

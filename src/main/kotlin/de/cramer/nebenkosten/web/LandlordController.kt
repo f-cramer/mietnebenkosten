@@ -24,11 +24,9 @@ class LandlordController(
 
     @GetMapping
     fun getLandlords(
-        @RequestParam(name = "error", required = false) error: String?,
         model: Model,
     ): String {
         model["landlords"] = landlordService.getLandlords()
-        model["error"] = error
         return "landlords"
     }
 
@@ -48,6 +46,7 @@ class LandlordController(
         @RequestParam("iban") iban: String,
         @RequestParam("start") start: Year,
         @RequestParam("end", required = false) end: Year?,
+        redirectAttributes: RedirectAttributes,
     ): String = try {
         val form = LandlordForm(firstName, lastName, street, houseNumber, zipCode, city, country, iban, start, end)
         form.validate()
@@ -55,17 +54,17 @@ class LandlordController(
         "redirect:/landlords"
     } catch (e: Exception) {
         log.debug(e.message, e)
-        "redirect:/landlords?error=create"
+        redirectAttributes["error"] = "create"
+        redirectAttributes["errorMessage"] = e.message ?: ""
+        "redirect:/landlords"
     }
 
     @GetMapping("show/{id}")
     fun getLandlord(
         @PathVariable("id") id: Long,
-        @RequestParam(name = "error", required = false) error: String?,
         model: Model,
     ): String {
         model["landlord"] = landlordService.getLandlord(id)
-        model["error"] = error
         return "landlord"
     }
 
@@ -82,6 +81,7 @@ class LandlordController(
         @RequestParam("iban") iban: String,
         @RequestParam("start") start: Year,
         @RequestParam("end", required = false) end: Year?,
+        redirectAttributes: RedirectAttributes,
     ): String = try {
         val form = LandlordForm(firstName, lastName, street, houseNumber, zipCode, city, country, iban, start, end)
         form.validate()
@@ -89,7 +89,9 @@ class LandlordController(
         "redirect:/landlords"
     } catch (e: Exception) {
         log.error(e.message, e)
-        "redirect:/landlords/show/$id?error=edit"
+        redirectAttributes["error"] = "edit"
+        redirectAttributes["errorMessage"] = e.message ?: ""
+        "redirect:/landlords/show/$id"
     }
 
     @PostMapping("delete/{id}")

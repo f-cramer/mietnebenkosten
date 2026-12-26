@@ -12,7 +12,7 @@ class ContractForm(
 ) {
     fun validate() {
         if (end != null && start > end) {
-            throw BadRequestException()
+            throw BadRequestException("error.period.startAfterEnd")
         }
     }
 }

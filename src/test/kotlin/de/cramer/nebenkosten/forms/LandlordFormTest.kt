@@ -1,6 +1,7 @@
 package de.cramer.nebenkosten.forms
 
 import de.cramer.nebenkosten.exceptions.BadRequestException
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
@@ -10,7 +11,9 @@ class LandlordFormTest {
 
     @Test
     fun `start after end is rejected`() {
-        assertThrows<BadRequestException> { form(Year.of(2020), Year.of(2019)).validate() }
+        val exception = assertThrows<BadRequestException> { form(Year.of(2020), Year.of(2019)).validate() }
+
+        assertThat(exception).hasMessage("error.period.startAfterEnd")
     }
 
     @Test

@@ -33,8 +33,6 @@ class ContractController(
     @GetMapping
     fun getContracts(
         year: Year,
-        @RequestParam(name = "error", required = false) error: String?,
-        @RequestParam(name = "errorMessage", required = false) errorMessage: String?,
         model: Model,
     ): String {
         val flats = flatService.getFlats().toMutableList()
@@ -49,8 +47,6 @@ class ContractController(
             .sorted()
             .toList()
         model["contractsByFlat"] = contractsByFlat
-        model["error"] = error
-        model["errorMessage"] = errorMessage
         return "contracts"
     }
 

@@ -11,15 +11,19 @@ import de.cramer.nebenkosten.testsupport.Scenario
 import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.not
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.security.test.context.support.WithMockUser
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.ResultActions
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
-import java.net.URI
 import java.util.Locale
 
 @IntegrationTest
@@ -34,13 +38,101 @@ class ErrorMessageTest @Autowired constructor(
 ) {
     private val scenario = Scenario(flatService, tenantService, contractService, invoiceService, landlordService)
 
+    @ParameterizedTest
+    @CsvSource(
+        "contracts, Beim Anlegen des Mietvertrags ist ein Fehler aufgetreten.",
+        "invoices, Beim Anlegen der Rechnung ist ein Fehler aufgetreten.",
+        "flats, Beim Anlegen der Wohnung ist ein Fehler aufgetreten.",
+        "tenants, Beim Anlegen des Mieters ist ein Fehler aufgetreten.",
+        "landlords, Beim Anlegen des Vermieters ist ein Fehler aufgetreten.",
+    )
+    fun `list shows an error after a failed creation`(type: String, message: String) {
+        show("/$type?error=create").andExpect(content().string(containsString(message)))
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "contracts, edit, Beim Speichern des Mietvertrags ist ein Fehler aufgetreten.",
+        "contracts, badRequest, Beim Speichern des Mietvertrags ist ein Fehler aufgetreten.",
+        "contracts, delete, Beim Löschen des Mietvertrags ist ein Fehler aufgetreten.",
+        "invoices, edit, Beim Speichern der Rechnung ist ein Fehler aufgetreten.",
+        "invoices, badRequest, Beim Speichern der Rechnung ist ein Fehler aufgetreten.",
+        "invoices, delete, Beim Löschen der Rechnung ist ein Fehler aufgetreten.",
+        "flats, edit, Beim Speichern der Wohnung ist ein Fehler aufgetreten.",
+        "flats, delete, Beim Löschen der Wohnung ist ein Fehler aufgetreten.",
+        "tenants, edit, Beim Speichern des Mieters ist ein Fehler aufgetreten.",
+        "tenants, delete, Beim Löschen des Mieters ist ein Fehler aufgetreten.",
+        "landlords, edit, Beim Speichern des Vermieters ist ein Fehler aufgetreten.",
+        "landlords, delete, Beim Löschen des Vermieters ist ein Fehler aufgetreten.",
+    )
+    fun `detail page shows an error after a failed change`(type: String, error: String, message: String) {
+        show("${detailPage(type)}?error=$error").andExpect(content().string(containsString(message)))
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["contracts", "invoices", "flats", "tenants", "landlords"])
+    fun `pages show no error by default`(type: String) {
+        for (page in listOf("/$type", "/$type/create", detailPage(type))) {
+            show(page).andExpect(content().string(not(containsString(ERROR_BLOCK))))
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["contracts", "invoices", "flats", "tenants", "landlords"])
+    fun `unknown text in the URL is never shown`(type: String) {
+        for (page in listOf("/$type?error=create", "${detailPage(type)}?error=edit", "${detailPage(type)}?error=delete")) {
+            show("$page&errorMessage=technisch")
+                .andExpect(content().string(containsString(ERROR_BLOCK)))
+                .andExpect(content().string(not(containsString("technisch"))))
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "error.contract.flatAlreadyInUse, Die Wohnung ist in diesem Zeitraum bereits vermietet.",
+        "error.contract.invoiceOutsideOfContract, Eine vorhandene Rechnung dieses Mietvertrags liegt nicht im neuen Zeitraum.",
+        "error.invoice.outsideOfContract, Der Zeitraum der Rechnung überschneidet sich nicht mit dem Zeitraum des Mietvertrags.",
+        "error.invoice.missingEnd, Das Enddatum fehlt.",
+        "error.invoice.missingSplitAlgorithm, Die Aufteilung fehlt.",
+        "error.invoice.missingContract, Der Mietvertrag fehlt.",
+        "error.period.startAfterEnd, Das Ende darf nicht vor dem Start liegen.",
+    )
+    fun `known reasons are shown below the general message`(key: String, reason: String) {
+        for (page in listOf("/invoices?error=create", "${detailPage("contracts")}?error=edit")) {
+            show("$page&errorMessage=$key").andExpect(content().string(containsString(reason)))
+        }
+    }
+
+    @Test
+    fun `creating a contract for an occupied flat shows the reason`() {
+        val flat = scenario.flat("A", 60)
+        scenario.contract(flat, scenario.tenant("M1"), 2)
+        val tenant = scenario.tenant("M2")
+
+        submit(contractForm("/contracts/create", flat.id, tenant.id, "2019-06-01", "2019-12-31"))
+            .andExpect(content().string(containsString("Beim Anlegen des Mietvertrags ist ein Fehler aufgetreten.")))
+            .andExpect(content().string(containsString("Die Wohnung ist in diesem Zeitraum bereits vermietet.")))
+    }
+
+    @Test
+    fun `moving a contract away from its invoice shows the reason`() {
+        val flat = scenario.flat("A", 60)
+        val tenant = scenario.tenant("M1")
+        val contract = scenario.contract(flat, tenant, 2)
+        scenario.contractInvoice("Heizung", "100", contract, "2019-07-01", "2019-12-31")
+
+        submit(contractForm("/contracts/edit/${contract.id}", flat.id, tenant.id, "2019-01-01", "2019-06-30"))
+            .andExpect(content().string(containsString("Beim Speichern des Mietvertrags ist ein Fehler aufgetreten.")))
+            .andExpect(content().string(containsString("Eine vorhandene Rechnung dieses Mietvertrags liegt nicht im neuen Zeitraum.")))
+    }
+
     @Test
     fun `creating a contract invoice outside of the contract period shows the reason`() {
         val contract = scenario.contract(scenario.flat("A", 60), scenario.tenant("M1"), 2, "2018-01-01", "2018-12-31")
 
-        val target = submitContractInvoice("/invoices/create", contract.id)
-
-        mockMvc.perform(get(target)).andExpect(status().isOk).andExpect(content().string(containsString(OUTSIDE_OF_CONTRACT)))
+        submit(contractInvoiceForm("/invoices/create", contract.id))
+            .andExpect(content().string(containsString("Beim Anlegen der Rechnung ist ein Fehler aufgetreten.")))
+            .andExpect(content().string(containsString(OUTSIDE_OF_CONTRACT)))
     }
 
     @Test
@@ -48,63 +140,53 @@ class ErrorMessageTest @Autowired constructor(
         val contract = scenario.contract(scenario.flat("A", 60), scenario.tenant("M1"), 2, "2018-01-01", "2018-12-31")
         val invoice = scenario.generalInvoice("Wasser", "100", SplitAlgorithmType.ByArea)
 
-        val target = submitContractInvoice("/invoices/edit/${invoice.id}", contract.id)
-
-        mockMvc.perform(get(target)).andExpect(status().isOk).andExpect(content().string(containsString(OUTSIDE_OF_CONTRACT)))
+        submit(contractInvoiceForm("/invoices/edit/${invoice.id}", contract.id))
+            .andExpect(content().string(containsString("Beim Speichern der Rechnung ist ein Fehler aufgetreten.")))
+            .andExpect(content().string(containsString(OUTSIDE_OF_CONTRACT)))
     }
 
-    @Test
-    fun `invoice pages show no error by default`() {
-        val invoice = scenario.generalInvoice("Wasser", "100", SplitAlgorithmType.ByArea)
-
-        for (page in listOf("/invoices", "/invoices/show/${invoice.id}")) {
-            mockMvc.perform(get(page)).andExpect(status().isOk).andExpect(content().string(not(containsString(ERROR_BLOCK))))
+    /** Creates an entity of the [type] and returns the path of its page. */
+    private fun detailPage(type: String): String {
+        val id = when (type) {
+            "contracts" -> scenario.contract(scenario.flat("A", 60), scenario.tenant("M1"), 2).id
+            "invoices" -> scenario.generalInvoice("Wasser", "100", SplitAlgorithmType.ByArea).id
+            "flats" -> scenario.flat("A", 60).id
+            "tenants" -> scenario.tenant("M1").id
+            "landlords" -> scenario.landlord().id
+            else -> error("unknown type $type")
         }
+        return "/$type/show/$id"
     }
 
-    @Test
-    fun `landlord list shows an error after a failed creation`() {
-        mockMvc.perform(get("/landlords?error=create")).andExpect(status().isOk).andExpect(content().string(containsString(LANDLORD_NOT_CREATED)))
+    private fun show(url: String): ResultActions =
+        mockMvc.perform(get(url).locale(Locale.GERMAN)).andExpect(status().isOk)
+
+    /** Submits the form and shows the page it redirects to. */
+    private fun submit(form: MockHttpServletRequestBuilder): ResultActions {
+        val location = mockMvc.perform(form.with(csrf()).locale(Locale.GERMAN))
+            .andExpect(status().is3xxRedirection)
+            .andReturn().response.redirectedUrl
+        return show(checkNotNull(location))
     }
 
-    @Test
-    fun `landlord page shows an error after a failed edit`() {
-        val landlord = scenario.landlord()
+    private fun contractForm(url: String, flatId: Long, tenantId: Long, start: String, end: String) = post(url)
+        .param("flat", flatId.toString())
+        .param("tenant", tenantId.toString())
+        .param("persons", "1")
+        .param("start", start)
+        .param("end", end)
 
-        mockMvc.perform(get("/landlords/show/${landlord.id}?error=edit")).andExpect(status().isOk).andExpect(content().string(containsString(LANDLORD_NOT_SAVED)))
-    }
-
-    @Test
-    fun `landlord pages show no error by default`() {
-        val landlord = scenario.landlord()
-
-        for (page in listOf("/landlords", "/landlords/create", "/landlords/show/${landlord.id}")) {
-            mockMvc.perform(get(page)).andExpect(status().isOk).andExpect(content().string(not(containsString(ERROR_BLOCK))))
-        }
-    }
-
-    /** Submits the invoice form for 2019 and returns the URL it redirects to. */
-    private fun submitContractInvoice(url: String, contractId: Long): URI {
-        val location = mockMvc.perform(
-            post(url)
-                .with(csrf())
-                .locale(Locale.GERMAN)
-                .param("description", "Heizung")
-                .param("price", "10000")
-                .param("type", "Contract")
-                .param("contract", contractId.toString())
-                .param("order", "0")
-                .param("start", "2019-01-01")
-                .param("end", "2019-12-31"),
-        ).andExpect(status().is3xxRedirection).andReturn().response.redirectedUrl
-        // a servlet container decodes "+" in the query as a space, MockMvc does not
-        return URI.create(checkNotNull(location).replace("+", "%20"))
-    }
+    private fun contractInvoiceForm(url: String, contractId: Long) = post(url)
+        .param("description", "Heizung")
+        .param("price", "10000")
+        .param("type", "Contract")
+        .param("contract", contractId.toString())
+        .param("order", "0")
+        .param("start", "2019-01-01")
+        .param("end", "2019-12-31")
 
     private companion object {
         const val ERROR_BLOCK = "alert-danger"
         const val OUTSIDE_OF_CONTRACT = "Der Zeitraum der Rechnung überschneidet sich nicht mit dem Zeitraum des Mietvertrags."
-        const val LANDLORD_NOT_CREATED = "Beim Anlegen des Vermieters ist ein Fehler aufgetreten."
-        const val LANDLORD_NOT_SAVED = "Beim Speichern des Vermieters ist ein Fehler aufgetreten."
     }
 }

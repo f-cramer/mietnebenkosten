@@ -23,8 +23,6 @@ import de.cramer.nebenkosten.forms.InvoiceForm
 import de.cramer.nebenkosten.forms.InvoiceType
 import de.cramer.nebenkosten.forms.InvoiceType.General
 import de.cramer.nebenkosten.repositories.InvoiceRepository
-import org.springframework.context.MessageSource
-import org.springframework.context.i18n.LocaleContextHolder
 import org.springframework.data.jpa.domain.Specification
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -35,7 +33,6 @@ import kotlin.jvm.optionals.getOrElse
 class InvoiceService(
     private val repository: InvoiceRepository,
     private val contractService: ContractService,
-    private val messageSource: MessageSource,
 ) {
     fun getInvoices(includeClosed: Boolean = false): List<Invoice> =
         (if (includeClosed) repository.findAll() else repository.findAll(overlappingDatePeriodSpecification(LocalDatePeriod(LocalDate.now()))))
@@ -98,14 +95,14 @@ class InvoiceService(
         ByArea -> ByAreaSplitAlgorithm
         ByPersons -> ByPersonsSplitAlgorithm(SimplePersonFallback(0))
         Linear -> LinearSplitAlgorithm
-        else -> throw BadRequestException()
+        else -> throw BadRequestException("error.invoice.missingSplitAlgorithm")
     }
 
     private fun InvoiceForm.toContract(): Contract {
-        val contract = contract?.let { contractService.getContract(it) } ?: throw BadRequestException()
+        val contract = contract?.let { contractService.getContract(it) } ?: throw BadRequestException("error.invoice.missingContract")
         // an invoice that does not touch its contract could not be charged to anybody
         if (!contract.period.isOverlapping(LocalDatePeriod(start, end))) {
-            throw BadRequestException(messageSource.getMessage("error.invoice.outsideOfContract", null, LocaleContextHolder.getLocale()))
+            throw BadRequestException("error.invoice.outsideOfContract")
         }
         return contract
     }

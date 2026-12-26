@@ -10,12 +10,8 @@
     <form id="saveForm" method="post" th:action="${contract != null} ? @{/contracts/edit/{contractId}(contractId=${contract.id})} : @{/contracts/create}"></form>
     <form id="deleteForm" method="post" onsubmit="return confirm('Mietvertrag wirklich löschen?')" th:action="${contract != null} ? @{/contracts/delete/{contractId}(contractId=${contract.id})} : ''"></form>
 
-    <div class="alert alert-danger" role="alert" th:if="${saveError}">
-        Beim Speichern des Mietvertrags ist ein Fehler aufgetreten.
-    </div>
-    <div class="alert alert-danger" role="alert" th:if="${deletionError}">
-        Beim Löschen des Mietvertrags ist ein Fehler aufgetreten.
-    </div>
+    <div th:replace="~{template.html :: error (${saveError}, 'Beim Speichern des Mietvertrags ist ein Fehler aufgetreten.')}"></div>
+    <div th:replace="~{template.html :: error (${deletionError}, 'Beim Löschen des Mietvertrags ist ein Fehler aufgetreten.')}"></div>
 
     <table class="table table-striped align-middle">
         <tbody>
