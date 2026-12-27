@@ -128,6 +128,27 @@ tasks.withType<Jar>().configureEach {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
+tasks.bootBuildImage {
+    val image = "ghcr.io/f-cramer/mietnebenkosten"
+    imageName = "$image:latest"
+    // set by the GitHub workflow, so that every published image can also be referenced by its commit
+    providers.environmentVariable("IMAGE_REVISION").orNull?.let { tags.add("$image:sha-$it") }
+    // JasperReports needs freetype, fontconfig and fonts, which the tiny run image of the default builder lacks
+    builder = "paketobuildpacks/ubuntu-resolute-builder"
+    // the image has a shell but no curl, the health checker adds /workspace/health-check that requests THC_PATH
+    buildpacks = listOf("urn:cnb:builder:paketo-buildpacks/java", "docker.io/paketobuildpacks/health-checker:latest")
+    environment.put("BP_HEALTH_CHECKER_ENABLED", "true")
+    // the reports format some dates with the JVM default locale, which would be English in the image otherwise
+    environment.put("BPE_DELIM_JAVA_TOOL_OPTIONS", " ")
+    environment.put("BPE_APPEND_JAVA_TOOL_OPTIONS", "-Duser.language=de -Duser.country=DE")
+    docker {
+        publishRegistry {
+            username = providers.environmentVariable("REGISTRY_USERNAME")
+            password = providers.environmentVariable("REGISTRY_PASSWORD")
+        }
+    }
+}
+
 tasks.withType<Wrapper> {
     gradleVersion = project.extra["WRAPPER_VERSION"] as String
 }

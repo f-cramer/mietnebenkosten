@@ -1,0 +1,40 @@
+# Runs the Mietnebenkosten application.
+#
+# The application is configured with environment variables, using Spring Boot's relaxed binding (e.g.
+# spring.datasource.url becomes SPRING_DATASOURCE_URL). The database is not part of this project: it has to exist
+# already, Flyway applies new migrations on startup.
+#
+# The application speaks plain HTTP and evaluates the X-Forwarded-* headers, so put a reverse proxy in front of it.
+#
+# The application does not create users, the database must already contain them (with passwords in the {bcrypt}...
+# format of Spring's DelegatingPasswordEncoder).
+#
+# If the GitHub Container Registry package is private, run `docker login ghcr.io` on the server first.
+#
+# To update, run: docker compose pull && docker compose up -d
+name: mietnebenkosten
+
+services:
+  app:
+    image: ghcr.io/f-cramer/mietnebenkosten:latest
+    restart: unless-stopped
+    # the JVM is sized from this limit, without one it would size itself from the memory of the whole host
+    mem_limit: 768m
+    # only reachable from the host itself, for a reverse proxy running on the host. For a reverse proxy running in
+    # Docker, drop ports and join the proxy's network instead. Change the left-hand port if 8080 is taken on the host.
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      TZ: Europe/Berlin
+      SPRING_DATASOURCE_URL: jdbc:postgresql://database-host:5432/nebenkosten
+      SPRING_DATASOURCE_USERNAME: nebenkosten
+      SPRING_DATASOURCE_PASSWORD: change-me
+      # / requires a login, but without this the health checker would request /
+      THC_PATH: /actuator/health
+    # the image has no curl, /workspace/health-check from the health checker buildpack requests THC_PATH
+    healthcheck:
+      test: ["CMD", "/workspace/health-check"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3

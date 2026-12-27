@@ -1,0 +1,45 @@
+name: Docker image
+on:
+  # publish every version that passed the tests on master
+  workflow_run:
+    workflows: [Build and test]
+    types: [completed]
+    branches: [master]
+  # rebuild regularly so that updates of the buildpacks and the run image (e.g. JRE security fixes) reach the published image
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    # ubuntu-26.04 (ubuntu-latest) ships Docker 29.4.2, whose containerd image store skips the blobs of layers the
+    # builder already brought along, so exporting on top of the non-tiny run image fails with "failed to fetch base
+    # layers"; ubuntu-24.04 uses the classic image store. Go back to ubuntu-latest once it ships Docker 29.9.0 or newer,
+    # see https://github.com/actions/runner-images/issues/15330
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+      - name: Build and publish image
+        run: ./gradlew bootBuildImage --publishImage
+        env:
+          # pulling the builder from Docker Hub with the runner's Docker configuration failed with 401 Unauthorized, so
+          # point bootBuildImage to an empty one to pull anonymously; publishing uses REGISTRY_* below instead
+          DOCKER_CONFIG: ${{ runner.temp }}/empty-docker-config
+          IMAGE_REVISION: ${{ github.event.workflow_run.head_sha || github.sha }}
+          REGISTRY_USERNAME: ${{ github.actor }}
+          REGISTRY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
