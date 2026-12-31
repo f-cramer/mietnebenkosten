@@ -24,3 +24,152 @@ table td {
     color: var(--bs-list-group-striped-color-hover);
     background-color: var(--bs-list-group-striped-bg-hover);
 }
+
+/* only the icon of the chosen color scheme */
+#theme-toggle > svg {
+    display: none;
+}
+
+[data-theme="system"] #theme-toggle > .theme-icon-system,
+[data-theme="light"] #theme-toggle > .theme-icon-light,
+[data-theme="dark"] #theme-toggle > .theme-icon-dark {
+    display: block;
+}
+
+/* the button does nothing without JavaScript */
+html:not([data-theme]) #theme-toggle {
+    display: none;
+}
+
+/* also for a dark system, Bootstrap only sets it for the dark color scheme */
+[data-bs-theme="light"] {
+    color-scheme: light;
+}
+
+/* Dark color scheme, theme.js sets data-bs-theme. */
+[data-bs-theme="dark"] {
+    --surface-bg: #1c1c1c;
+    --control-border-color: #6b6b6b;
+    --dialog-bg: #262626;
+    --dialog-border-color: #404040;
+
+    --bs-body-color: #e8e8e8;
+    --bs-body-color-rgb: 232, 232, 232;
+    --bs-body-bg: #121212;
+    --bs-body-bg-rgb: 18, 18, 18;
+    --bs-secondary-color: #a3a3a3;
+    --bs-secondary-bg: #2a2a2a;
+    --bs-tertiary-bg: #2a2a2a;
+    --bs-border-color: #333333;
+    --bs-link-color: #60a5fa;
+    --bs-link-color-rgb: 96, 165, 250;
+    --bs-link-hover-color: #93c5fd;
+    --bs-link-hover-color-rgb: 147, 197, 253;
+    --bs-primary-text-emphasis: #bfdbfe;
+    --bs-primary-bg-subtle: #17293f;
+    --bs-primary-border-subtle: #24405f;
+    --bs-success-text-emphasis: #86efac;
+    --bs-success-bg-subtle: #12301d;
+    --bs-success-border-subtle: #1f4d30;
+    --bs-warning-text-emphasis: #fbbf24;
+    --bs-warning-bg-subtle: #352a0e;
+    --bs-warning-border-subtle: #6b4f12;
+    --bs-danger-text-emphasis: #fca5a5;
+    --bs-danger-bg-subtle: #3f1717;
+    --bs-danger-border-subtle: #7f1d1d;
+}
+
+/* :where() keeps the specificity of a single class, so that the states of Bootstrap (e.g. :focus) still win */
+:where([data-bs-theme="dark"]) .card {
+    --bs-card-bg: var(--surface-bg);
+    --bs-card-border-color: var(--bs-border-color);
+}
+
+:where([data-bs-theme="dark"]) .list-group {
+    --bs-list-group-bg: var(--surface-bg);
+    --bs-list-group-striped-bg: #222222;
+    --bs-list-group-striped-bg-hover: var(--bs-tertiary-bg);
+}
+
+:where([data-bs-theme="dark"]) .table {
+    --bs-table-bg: var(--surface-bg);
+    --bs-table-border-color: var(--bs-border-color);
+    --bs-table-striped-bg: rgba(255, 255, 255, 0.035);
+}
+
+:where([data-bs-theme="dark"]) .table-info {
+    --bs-table-color: #dbeafe;
+    --bs-table-bg: var(--bs-primary-bg-subtle);
+    --bs-table-border-color: var(--bs-primary-border-subtle);
+    --bs-table-striped-color: #dbeafe;
+    --bs-table-striped-bg: transparent;
+}
+
+:where([data-bs-theme="dark"]) .form-control,
+:where([data-bs-theme="dark"]) .form-check-input,
+:where([data-bs-theme="dark"]) .input-group-text {
+    border-color: var(--control-border-color);
+}
+
+:where([data-bs-theme="dark"]) .btn-outline-success {
+    --bs-btn-color: #4ade80;
+    --bs-btn-border-color: #4ade80;
+    --bs-btn-hover-color: #121212;
+    --bs-btn-hover-bg: #4ade80;
+    --bs-btn-hover-border-color: #4ade80;
+    --bs-btn-active-color: #121212;
+    --bs-btn-active-bg: #4ade80;
+    --bs-btn-active-border-color: #4ade80;
+}
+
+:where([data-bs-theme="dark"]) .btn-outline-danger {
+    --bs-btn-color: #f87171;
+    --bs-btn-border-color: #f87171;
+    --bs-btn-hover-color: #121212;
+    --bs-btn-hover-bg: #f87171;
+    --bs-btn-hover-border-color: #f87171;
+    --bs-btn-active-color: #121212;
+    --bs-btn-active-bg: #f87171;
+    --bs-btn-active-border-color: #f87171;
+}
+
+:where([data-bs-theme="dark"]) .btn-outline-info {
+    --bs-btn-color: #60a5fa;
+    --bs-btn-border-color: #60a5fa;
+    --bs-btn-hover-color: #121212;
+    --bs-btn-hover-bg: #60a5fa;
+    --bs-btn-hover-border-color: #60a5fa;
+    --bs-btn-active-color: #121212;
+    --bs-btn-active-bg: #60a5fa;
+    --bs-btn-active-border-color: #60a5fa;
+}
+
+:where([data-bs-theme="dark"]) .btn-outline-secondary {
+    --bs-btn-color: #d4d4d4;
+    --bs-btn-border-color: var(--control-border-color);
+    --bs-btn-hover-color: #121212;
+    --bs-btn-hover-bg: #d4d4d4;
+    --bs-btn-hover-border-color: #d4d4d4;
+    --bs-btn-active-color: #121212;
+    --bs-btn-active-bg: #d4d4d4;
+    --bs-btn-active-border-color: #d4d4d4;
+}
+
+/* also colors the icon in the item */
+:where([data-bs-theme="dark"]) .list-group-item-success {
+    --bs-list-group-striped-color: var(--bs-success-text-emphasis);
+    --bs-list-group-striped-color-hover: var(--bs-success-text-emphasis);
+}
+
+[data-bs-theme="dark"] #settings-dialog {
+    color: var(--bs-body-color);
+    background-color: var(--dialog-bg);
+}
+
+[data-bs-theme="dark"] #settings-dialog .table {
+    --bs-table-bg: var(--dialog-bg);
+}
+
+[data-bs-theme="dark"] #settings-dialog::backdrop {
+    background-color: rgba(0, 0, 0, 0.7);
+}

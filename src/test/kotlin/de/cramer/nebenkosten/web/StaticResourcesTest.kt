@@ -17,10 +17,10 @@ class StaticResourcesTest @Autowired constructor(
 ) {
 
     @Test
-    fun `login error page gets bootstrap without a login`() {
+    fun `login error page gets its styles and scripts without a login`() {
         val resources = resourcesOf(mockMvc.perform(get("/login?error")).andReturn().response.contentAsString)
 
-        assertThat(resources).anyMatch { it.endsWith("/bootstrap.min.css") }.anyMatch { it.endsWith("/bootstrap.bundle.min.js") }
+        assertThat(resources).anyMatch { it.endsWith("/bootstrap.min.css") }.anyMatch { it.endsWith("/bootstrap.bundle.min.js") }.contains("/js/theme.js")
         resources.forEach { mockMvc.perform(get(it)).andExpect(status().isOk) }
     }
 
