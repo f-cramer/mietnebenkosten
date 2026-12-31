@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.autoconfigure.AutoConfigurations
 import org.springframework.boot.security.oauth2.client.autoconfigure.OAuth2ClientAutoConfiguration
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer
+import org.springframework.boot.test.context.assertj.AssertableApplicationContext
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
 import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
@@ -126,11 +127,25 @@ class OidcLoginTest @Autowired constructor(
 
     @Test
     fun `application does not start without a provider`() {
+        start("spring.security.oauth2.client.registration.keycloak.client-id=mietnebenkosten") {
+            assertThat(it).hasFailed().failure.rootCause().hasMessageContaining("Provider ID must be specified for client registration 'keycloak'")
+        }
+    }
+
+    @Test
+    fun `application does not start without a client id`() {
+        start("spring.security.oauth2.client.provider.keycloak.issuer-uri=https://sso.example/realms/home") {
+            assertThat(it).hasFailed().failure.rootCause().hasMessageContaining("Client id of registration 'keycloak' must not be empty")
+        }
+    }
+
+    /** Starts only the configuration of the login, with application.yml and the given [property]. */
+    private fun start(property: String, assertions: (AssertableApplicationContext) -> Unit) {
         ApplicationContextRunner()
             .withInitializer(ConfigDataApplicationContextInitializer())
             .withConfiguration(AutoConfigurations.of(OAuth2ClientAutoConfiguration::class.java))
-            .withPropertyValues("spring.security.oauth2.client.registration.keycloak.client-secret=secret")
-            .run { assertThat(it).hasFailed().failure.rootCause().hasMessageContaining("'keycloak'") }
+            .withPropertyValues(property)
+            .run { assertions(it) }
     }
 
     /** Logs in at the provider with the account [subject] and returns the response to the callback. */

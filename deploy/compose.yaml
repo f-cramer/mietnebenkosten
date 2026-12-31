@@ -6,9 +6,9 @@
 #
 # The application speaks plain HTTP and evaluates the X-Forwarded-* headers, so put a reverse proxy in front of it.
 #
-# Users log in with Keycloak. Create a client "mietnebenkosten" in the realm: "Client authentication" on, only the
-# "Standard flow", "Valid redirect URIs" https://<address>/login/oauth2/code/keycloak and "Valid post logout redirect
-# URIs" https://<address>/*. Put its secret and the address of the realm into the environment below. <address> may
+# Users log in with Keycloak. Create a client in the realm: "Client authentication" on, only the "Standard flow", "Valid
+# redirect URIs" https://<address>/login/oauth2/code/keycloak and "Valid post logout redirect URIs"
+# https://<address>/*. Put its id, its secret and the address of the realm into the environment below. <address> may
 # include a path if the reverse proxy serves the application below one, the proxy then has to strip it and send it as
 # X-Forwarded-Prefix. A proxy without a path has to remove that header from client requests.
 #
@@ -22,8 +22,8 @@
 # Before updating from a version with password login, back up the database: the migration deletes the passwords. It
 # fails if usernames differ only in case, so check that this query returns no rows:
 #   SELECT lower(username) FROM users GROUP BY lower(username) HAVING count(*) > 1;
-# Rename users whose name does not match the one in Keycloak (ignoring case). Create the Keycloak client and set the two
-# environment variables below before starting the new image.
+# Rename users whose name does not match the one in Keycloak (ignoring case). Create the Keycloak client and set the
+# three SPRING_SECURITY_* variables below before starting the new image.
 #
 # If the GitHub Container Registry package is private, run `docker login ghcr.io` on the server first.
 #
@@ -45,6 +45,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://database-host:5432/nebenkosten
       SPRING_DATASOURCE_USERNAME: nebenkosten
       SPRING_DATASOURCE_PASSWORD: change-me
+      SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_KEYCLOAK_CLIENTID: change-me
       SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_KEYCLOAK_CLIENTSECRET: change-me
       # address of the realm, has to be reachable when the application starts
       SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_ISSUERURI: https://keycloak-host/realms/home

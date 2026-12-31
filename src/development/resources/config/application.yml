@@ -1,7 +1,9 @@
 # Settings for ./gradlew bootRun only. They live under config/, because a second application.yml directly on
 # the classpath would hide the one of src/main.
 spring.security.oauth2.client:
-  registration.keycloak.client-secret: development
+  registration.keycloak:
+    client-id: mietnebenkosten
+    client-secret: development
   provider.keycloak.issuer-uri: http://localhost:8081/realms/nebenkosten
 # start the missing services even if another one, e.g. the database, is already running. Stopping bootRun then also
 # stops a database that was already running before.

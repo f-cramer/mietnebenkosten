@@ -6,9 +6,10 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.context.annotation.Import
 import org.springframework.transaction.annotation.Transactional
 
+// FakeOidcProvider replaces the client, but Spring Boot still requires the id of the one in application.yml
 @Target(AnnotationTarget.CLASS)
 @Retention(AnnotationRetention.RUNTIME)
-@SpringBootTest
+@SpringBootTest(properties = ["spring.security.oauth2.client.registration.keycloak.client-id=mietnebenkosten"])
 @Import(TestcontainersConfiguration::class, FakeOidcProvider::class)
 @AutoConfigureMockMvc
 @Transactional
