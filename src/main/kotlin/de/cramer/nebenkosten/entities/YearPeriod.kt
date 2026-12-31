@@ -5,8 +5,6 @@ import jakarta.persistence.Column
 import jakarta.persistence.Embeddable
 import org.springframework.context.MessageSource
 import java.time.Year
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.util.Locale
 
 @Embeddable
@@ -65,15 +63,11 @@ data class YearPeriod(
         "$start - $end"
     }
 
-    fun format(messageSource: MessageSource, locale: Locale): String {
-        val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
-        val startString = formatter.format(start)
-        return if (end != null) {
-            val endString = formatter.format(end)
-            messageSource.getMessage("LocalDatePeriod.closed", arrayOf(startString, endString), locale)
-        } else {
-            messageSource.getMessage("LocalDatePeriod.open", arrayOf(startString), locale)
-        }
+    // the years are passed as strings, numbers would get a thousands separator
+    fun format(messageSource: MessageSource, locale: Locale): String = when (end) {
+        null -> messageSource.getMessage("LocalDatePeriod.open", arrayOf(start.toString()), locale)
+        start -> start.toString()
+        else -> messageSource.getMessage("LocalDatePeriod.closed", arrayOf(start.toString(), end.toString()), locale)
     }
 
     companion object {

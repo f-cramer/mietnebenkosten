@@ -3,7 +3,9 @@ package de.cramer.nebenkosten.entities
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
+import org.springframework.context.support.ResourceBundleMessageSource
 import java.time.Year
+import java.util.Locale
 
 class YearPeriodTest {
 
@@ -38,4 +40,22 @@ class YearPeriodTest {
     fun `start after end is rejected`() {
         assertThatThrownBy { years(2020, 2019) }.isInstanceOf(IllegalArgumentException::class.java)
     }
+
+    @Test
+    fun `closed period is formatted with both years`() {
+        assertThat(format(years(2015, 2018))).isEqualTo("2015 bis 2018")
+    }
+
+    @Test
+    fun `open period is formatted with its first year`() {
+        assertThat(format(years(2023, null))).isEqualTo("seit 2023")
+    }
+
+    @Test
+    fun `single-year period is formatted as that year`() {
+        assertThat(format(years(2019, 2019))).isEqualTo("2019")
+    }
+
+    private fun format(period: YearPeriod): String =
+        period.format(ResourceBundleMessageSource().apply { setBasename("messages") }, Locale.GERMAN)
 }
