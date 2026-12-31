@@ -25,6 +25,24 @@ table td {
     background-color: var(--bs-list-group-striped-bg-hover);
 }
 
+/* also colors the icon in the item */
+.list-group-item-success {
+    --bs-list-group-striped-color: var(--bs-success-text-emphasis);
+    --bs-list-group-striped-color-hover: var(--bs-success-text-emphasis);
+}
+
+.navbar .nav-link.active {
+    background-color: var(--bs-secondary-bg);
+    border-radius: var(--bs-border-radius);
+}
+
+/* collapsed menu: keeps the text off the edge of the active entry, Bootstrap only has this padding in the expanded one */
+@media (max-width: 991.98px) {
+    .navbar .nav-link {
+        padding-inline: 0.5rem;
+    }
+}
+
 /* only the icon of the chosen color scheme */
 #theme-toggle > svg {
     display: none;
@@ -153,12 +171,6 @@ html:not([data-theme]) #theme-toggle {
     --bs-btn-active-color: #121212;
     --bs-btn-active-bg: #d4d4d4;
     --bs-btn-active-border-color: #d4d4d4;
-}
-
-/* also colors the icon in the item */
-:where([data-bs-theme="dark"]) .list-group-item-success {
-    --bs-list-group-striped-color: var(--bs-success-text-emphasis);
-    --bs-list-group-striped-color-hover: var(--bs-success-text-emphasis);
 }
 
 [data-bs-theme="dark"] #settings-dialog {

@@ -27,8 +27,8 @@
                 <thead>
                 <tr>
                     <td></td>
-                    <td colspan="2" class="text-center">Gesamt</td>
-                    <td colspan="2" class="text-center">Anteil</td>
+                    <td colspan="2" class="text-end">Gesamt</td>
+                    <td colspan="2" class="text-end">Anteil</td>
                 </tr>
                 </thead>
                 <tbody>
@@ -36,20 +36,20 @@
                     <td th:text="${billingEntry.invoice.description}">Abwasser</td>
                     <th:block th:with="total = ${billingEntry.formatTotalValue(valueFormat)}">
                         <th:block th:if="${total}">
-                            <td th:text="${total + ' ' + unit}">49 PM</td>
-                            <td th:text="${billingEntry.invoice.price.format(#locale)}">135,34€</td>
+                            <td class="text-end" th:text="${total + ' ' + unit}">49 PM</td>
+                            <td class="text-end" th:text="${billingEntry.invoice.price.format(#locale)}">135,34€</td>
                         </th:block>
-                        <td th:unless="${total}" th:value="#{individual}" class="text-center" colspan="2">Individuell</td>
+                        <td th:unless="${total}" th:value="#{individual}" class="text-end" colspan="2">Individuell</td>
                     </th:block>
-                    <td th:with="value = ${billingEntry.formatProportionalValue(valueFormat)}" th:text="${value == null ? '' : value + ' ' + unit}">11 PM</td>
-                    <td th:text="${billingEntry.proportionalPrice.format(#locale)}">135,34€</td>
+                    <td class="text-end" th:with="value = ${billingEntry.formatProportionalValue(valueFormat)}" th:text="${value == null ? '' : value + ' ' + unit}">11 PM</td>
+                    <td class="text-end" th:text="${billingEntry.proportionalPrice.format(#locale)}">135,34€</td>
                 </tr>
                 <tr class="table-info">
                     <td th:text="#{sum}">Summe</td>
                     <td></td>
                     <td></td>
                     <td></td>
-                    <td th:text="${billing.total.format(#locale)}">135,34€</td>
+                    <td class="text-end" th:text="${billing.total.format(#locale)}">135,34€</td>
                 </tr>
                 </tbody>
             </table>

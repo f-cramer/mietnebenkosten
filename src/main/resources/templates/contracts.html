@@ -17,9 +17,9 @@
         <span class="list-group-item list-group-item-action list-group-item-primary" th:text="${flatWithContracts.flat}">Test-Wohnung</span>
         <a class="list-group-item list-group-item-action"
            th:each="contract: ${flatWithContracts.contracts}"
-           th:text="${contract.tenant} + ' (' + ${contract.period.format(@messageSource, #locale)} + ')'"
            th:href="@{/contracts/show/{contractId}(contractId=${contract.id})}">
-            Test-Mieter
+            <th:block th:text="${contract.tenant}">Test-Mieter</th:block>
+            <span class="text-body-secondary bg-transparent" th:text="|(${contract.period.format(@messageSource, #locale)})|">(seit 01.01.2020)</span>
         </a>
         <a class="list-group-item list-group-item-action list-group-item-success" th:href="@{/contracts/create(flat=${flatWithContracts.flat.name})}">
             <svg th:replace="~{template.html :: addIcon}"></svg>
