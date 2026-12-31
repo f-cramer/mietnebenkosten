@@ -23,6 +23,7 @@ class SecurityConfiguration(
         .authorizeHttpRequests {
             it.requestMatchers(
                 PathPatternRequestMatcher.withDefaults().matcher("/css/**"),
+                PathPatternRequestMatcher.withDefaults().matcher("/webjars/**"),
                 PathPatternRequestMatcher.withDefaults().matcher("/login"),
                 EndpointRequest.toAnyEndpoint(),
             ).permitAll()

@@ -71,6 +71,10 @@ dependencies {
     implementation("net.sf.jasperreports:jasperreports-pdf:$jasperReportsVersion")
     jasperreportsClasspath("net.sf.jasperreports:jasperreports-jdt:$jasperReportsVersion")
 
+    // the templates address the files without the version, the locator adds it
+    runtimeOnly("org.webjars:webjars-locator-lite")
+    runtimeOnly("org.webjars.npm:bootstrap:5.3.9")
+
     // cve mitigation
     implementation("org.apache.commons:commons-collections4:4.6.0")
 
@@ -164,6 +168,10 @@ tasks.named<DependencyUpdatesTask>("dependencyUpdates").configure {
 
     rejectVersionIf {
         if (ignoredVersions.any { candidate.version.lowercase().contains(it) }) {
+            return@rejectVersionIf true
+        }
+        // not in ignoredVersions, because detekt is only available as an alpha version
+        if (candidate.group == "org.webjars.npm" && candidate.version.contains("alpha")) {
             return@rejectVersionIf true
         }
 

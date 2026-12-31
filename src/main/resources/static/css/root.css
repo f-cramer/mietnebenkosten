@@ -10,6 +10,11 @@ table td {
     --bs-list-group-striped-color-hover: var(--bs-body-color);
 }
 
+/* since Bootstrap 5.3 links in lists are paler than other entries and ignore the text color of the variants (e.g. success) */
+.list-group-item-action {
+    --bs-list-group-action-color: var(--bs-list-group-color);
+}
+
 .list-group.list-group-striped :nth-child(odd):not(.list-group-item-primary):not(.list-group-item-secondary):not(.list-group-item-success):not(.list-group-item-danger):not(.list-group-item-warning):not(.list-group-item-info):not(.list-group-item-light):not(.list-group-item-dark) {
     color: var(--bs-list-group-striped-color);
     background-color: var(--bs-list-group-striped-bg);
