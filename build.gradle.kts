@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import org.jlleitschuh.gradle.ktlint.reporter.ReporterType
 import org.springframework.boot.gradle.plugin.SpringBootPlugin
+import org.springframework.boot.gradle.tasks.buildinfo.BuildInfo
 import org.springframework.boot.gradle.tasks.run.BootRun
 
 plugins {
@@ -130,6 +131,25 @@ tasks.withType<KotlinCompile> {
 
 tasks.withType<Jar>().configureEach {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+// Build time and commit for the footer (see AppVersion). Not with springBoot { buildInfo() }, which adds the file to the
+// resources: its time changes with every build, so Gradle would run all tests every time. bootRun has no such file and
+// the tests have their own one.
+val gitCommit = providers.exec { commandLine("git", "rev-parse", "--short", "HEAD") }.standardOutput.asText.map { it.trim() }
+val gitChanges = providers.exec { commandLine("git", "status", "--porcelain", "--untracked-files=no") }.standardOutput.asText
+    .map { it.isNotBlank() }
+val jarBuildInfo = tasks.register<BuildInfo>("jarBuildInfo") {
+    description = "Writes build time and commit for the jar."
+    destinationDir = layout.buildDirectory.dir("jar-build-info")
+    properties {
+        additional.put("commit", gitCommit.zip(gitChanges) { commit, changed -> if (changed) "$commit+" else commit })
+    }
+}
+
+tasks.bootJar {
+    // the task itself writes the file to META-INF
+    from(jarBuildInfo) { into("BOOT-INF/classes") }
 }
 
 tasks.bootBuildImage {

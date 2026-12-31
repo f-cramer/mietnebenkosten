@@ -43,6 +43,18 @@ table td {
     }
 }
 
+/* keeps the footer at the bottom of the window on short pages */
+body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+}
+
+.app-version {
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+}
+
 /* only the icon of the chosen color scheme */
 #theme-toggle > svg {
     display: none;

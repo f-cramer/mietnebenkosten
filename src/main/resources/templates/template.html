@@ -84,6 +84,9 @@
             <div th:if="${reason != null}" th:text="${reason}">Grund des Fehlers</div>
         </th:block>
     </div>
+
+    <footer th:fragment="footer" class="container mt-auto pt-3 pb-2 text-body-secondary app-version" th:if="${user != null}"
+            th:text="${@appVersion.known} ? #{template.version(${@appVersion.formatTime(#locale)}, ${@appVersion.commit})} : #{template.version.development}">Stand: 31.12.2026, 13:34 · 9f6024b</footer>
 </div>
 </body>
 </html>
