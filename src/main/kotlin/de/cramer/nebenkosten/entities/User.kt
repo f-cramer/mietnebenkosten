@@ -11,8 +11,8 @@ class User(
     @Id
     @Column(name = "username")
     val username: String,
-    @Column(name = "password")
-    var password: String,
+    @Column(name = "oidc_subject")
+    var oidcSubject: String? = null,
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -21,14 +21,14 @@ class User(
         other as User
 
         if (username != other.username) return false
-        if (password != other.password) return false
+        if (oidcSubject != other.oidcSubject) return false
 
         return true
     }
 
     override fun hashCode(): Int {
         var result = username.hashCode()
-        result = 31 * result + password.hashCode()
+        result = 31 * result + oidcSubject.hashCode()
         return result
     }
 }

@@ -18,5 +18,18 @@ spring:
   messages:
     fallback-to-system-locale: false
 
+  # The client secret and the address of the realm are only configured outside of the application (see
+  # deploy/compose.yaml), it does not start without the latter:
+  #   spring.security.oauth2.client.registration.keycloak.client-secret
+  #   spring.security.oauth2.client.provider.keycloak.issuer-uri
+  security.oauth2.client.registration.keycloak:
+    client-id: mietnebenkosten
+    client-name: Keycloak
+    scope: openid,profile
+    authorization-grant-type: authorization_code
+    redirect-uri: '{baseUrl}/login/oauth2/code/{registrationId}'
+
 server:
   forward-headers-strategy: framework
+  # since Spring Boot 4.2 X-Forwarded-Prefix is ignored by default, the redirect URI for Keycloak would lack the path then
+  request.header.forwarded.use-prefix: true

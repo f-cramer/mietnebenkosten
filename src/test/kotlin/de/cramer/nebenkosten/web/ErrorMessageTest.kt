@@ -1,8 +1,7 @@
 package de.cramer.nebenkosten.web
 
 import de.cramer.nebenkosten.entities.SplitAlgorithmType
-import de.cramer.nebenkosten.entities.User
-import de.cramer.nebenkosten.security.SecurityUser
+import de.cramer.nebenkosten.security.AppOidcUser
 import de.cramer.nebenkosten.services.ContractService
 import de.cramer.nebenkosten.services.FlatService
 import de.cramer.nebenkosten.services.InvoiceService
@@ -17,9 +16,10 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.security.oauth2.core.oidc.OidcIdToken
 import org.springframework.security.test.context.support.WithMockUser
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActions
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
@@ -150,9 +150,9 @@ class ErrorMessageTest @Autowired constructor(
 
     @Test
     fun `year dialog keeps the parameters of the page but not the error`() {
-        // the dialog is only rendered for a real SecurityUser, which @WithMockUser does not provide
-        val securityUser = SecurityUser(User("test", "secret"))
-        val request = get("/tenants?includeHidden=true&error=create&errorMessage=error.period.startAfterEnd").with(user(securityUser))
+        // the dialog is only rendered for a real AppOidcUser, which @WithMockUser does not provide
+        val oidcUser = AppOidcUser("test", OidcIdToken.withTokenValue("token").subject("sub").build(), null)
+        val request = get("/tenants?includeHidden=true&error=create&errorMessage=error.period.startAfterEnd").with(oidcLogin().oidcUser(oidcUser))
 
         mockMvc.perform(request)
             .andExpect(status().isOk)

@@ -9,7 +9,7 @@ import org.springframework.transaction.annotation.Transactional
 @Target(AnnotationTarget.CLASS)
 @Retention(AnnotationRetention.RUNTIME)
 @SpringBootTest
-@Import(TestcontainersConfiguration::class)
+@Import(TestcontainersConfiguration::class, FakeOidcProvider::class)
 @AutoConfigureMockMvc
 @Transactional
 annotation class IntegrationTest

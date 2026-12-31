@@ -1,4 +1,4 @@
-# Database for local development, started automatically by `./gradlew bootRun` (spring-boot-docker-compose).
+# Database and Keycloak for local development, started automatically by `./gradlew bootRun` (spring-boot-docker-compose).
 services:
   postgres:
     # keep in sync with TestcontainersConfiguration
@@ -9,3 +9,23 @@ services:
       POSTGRES_PASSWORD: nebenkosten
     ports:
       - '127.0.0.1::5432'
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4
+    # imports the realm with the users test and unbekannt (not a user of the application), both with password user123.
+    # Changes to the realm file only take effect after recreating the container: docker compose rm -sf keycloak
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HEALTH_ENABLED: 'true'
+    volumes:
+      - ./src/development/keycloak:/opt/keycloak/data/import:ro
+    ports:
+      # fixed, because the address is part of the issuer
+      - '127.0.0.1:8081:8080'
+    # bootRun waits for it, the HTTP port is already open while Keycloak is still starting; the image has no curl
+    healthcheck:
+      test: ['CMD', 'bash', '-c', "{ printf 'HEAD /health/ready HTTP/1.0\\r\\n\\r\\n' >&0; grep 'HTTP/1.0 200'; } 0<>/dev/tcp/localhost/9000"]
+      interval: 2s
+      timeout: 5s
+      retries: 60

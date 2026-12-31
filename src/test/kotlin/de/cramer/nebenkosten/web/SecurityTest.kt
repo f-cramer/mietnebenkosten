@@ -30,9 +30,4 @@ class SecurityTest @Autowired constructor(
     fun `health endpoint is public`() {
         mockMvc.perform(get("/actuator/health")).andExpect(status().isOk)
     }
-
-    @Test
-    fun `login page is public`() {
-        mockMvc.perform(get("/login")).andExpect(status().isOk)
-    }
 }

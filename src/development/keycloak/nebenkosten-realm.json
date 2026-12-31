@@ -1,0 +1,41 @@
+{
+  "realm": "nebenkosten",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "editUsernameAllowed": false,
+  "clients": [
+    {
+      "clientId": "mietnebenkosten",
+      "secret": "development",
+      "publicClient": false,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:8080/login/oauth2/code/keycloak"],
+      "attributes": { "post.logout.redirect.uris": "http://localhost:8080/*" }
+    }
+  ],
+  "users": [
+    {
+      "id": "6f1c2b9a-4d3e-4a8f-9c51-2e7b0d4a1f10",
+      "username": "test",
+      "enabled": true,
+      "email": "test@example.org",
+      "emailVerified": true,
+      "firstName": "Test",
+      "lastName": "Benutzer",
+      "credentials": [{ "type": "password", "value": "user123", "temporary": false }]
+    },
+    {
+      "id": "b2a7e4c3-91d6-4f2a-8b0e-5c3d9a6e7f21",
+      "username": "unbekannt",
+      "enabled": true,
+      "email": "unbekannt@example.org",
+      "emailVerified": true,
+      "firstName": "Ohne",
+      "lastName": "Zugriff",
+      "credentials": [{ "type": "password", "value": "user123", "temporary": false }]
+    }
+  ]
+}

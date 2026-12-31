@@ -38,11 +38,11 @@
 							<a class="nav-link" th:classappend="${activeNav == 'billings'} ? active : ''" th:href="@{/billings}" th:text="#{template.billings}">Abrechnungen</a>
 						</li>
 					</ul>
-					<i class="material-icons btn btn-outline-secondary" onclick="document.getElementById('settings-dialog').showModal()" th:if="${user}">settings</i>
+					<i class="material-icons btn btn-outline-secondary" onclick="document.getElementById('settings-dialog').showModal()" th:if="${user != null}">settings</i>
 				</div>
 			</div>
         </nav>
-        <dialog id="settings-dialog" style="border-radius: 10px;border-color: darkgray;border-width: 1px;" th:if="${user}">
+        <dialog id="settings-dialog" style="border-radius: 10px;border-color: darkgray;border-width: 1px;" th:if="${user != null}">
             <form class="my-2 my-lg-0">
 				<input type="hidden" th:each="parameter: ${parameters}" th:name="${parameter.key}" th:value="${parameter.value[0]}" th:unless="${parameter.key == 'year' || parameter.key == 'error' || parameter.key == 'errorMessage'}">
                 <table class="table table-striped align-middle">

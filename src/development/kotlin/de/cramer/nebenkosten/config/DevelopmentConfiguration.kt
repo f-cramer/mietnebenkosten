@@ -23,7 +23,6 @@ import de.cramer.nebenkosten.services.UserService
 import org.slf4j.Logger
 import org.springframework.boot.CommandLineRunner
 import org.springframework.context.annotation.Bean
-import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Component
 import java.math.BigInteger
 import java.time.LocalDate
@@ -45,7 +44,6 @@ class DevelopmentConfiguration(
         tenantService: TenantService,
         contractService: ContractService,
         invoiceService: InvoiceService,
-        passwordEncoder: PasswordEncoder,
     ) = CommandLineRunner {
         if (userService.getUser(DEVELOPMENT_USERNAME) != null) {
             return@CommandLineRunner
@@ -53,7 +51,7 @@ class DevelopmentConfiguration(
 
         log.info("running {}", javaClass.simpleName)
 
-        userService.saveUser(User(DEVELOPMENT_USERNAME, passwordEncoder.encode("user123")!!))
+        userService.saveUser(User(DEVELOPMENT_USERNAME))
 
         landlordService.createLandlord(LandlordForm("Torsten", "Schweitzer", "Hans-Grade-Allee", 86, "24875", "Havetoftloit", null, "DE81 5001 0517 8228 8538 63", Year.of(2014), Year.of(2016)))
         landlordService.createLandlord(LandlordForm("Monika", "Bader", "Landsberger Allee", 79, "80076", "München", null, "DE84 7402 0100 6161 4961 81", Year.of(2017)))
