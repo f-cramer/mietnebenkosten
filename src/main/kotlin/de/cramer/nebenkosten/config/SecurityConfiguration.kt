@@ -25,6 +25,7 @@ class SecurityConfiguration(
                 PathPatternRequestMatcher.withDefaults().matcher("/css/**"),
                 PathPatternRequestMatcher.withDefaults().matcher("/js/**"),
                 PathPatternRequestMatcher.withDefaults().matcher("/webjars/**"),
+                PathPatternRequestMatcher.withDefaults().matcher("/favicon.svg"),
                 PathPatternRequestMatcher.withDefaults().matcher("/login"),
                 EndpointRequest.toAnyEndpoint(),
             ).permitAll()

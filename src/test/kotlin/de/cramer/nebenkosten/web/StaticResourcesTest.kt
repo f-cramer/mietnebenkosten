@@ -17,10 +17,10 @@ class StaticResourcesTest @Autowired constructor(
 ) {
 
     @Test
-    fun `login error page gets its styles and scripts without a login`() {
+    fun `login error page gets its icon, styles and scripts without a login`() {
         val resources = resourcesOf(mockMvc.perform(get("/login?error")).andReturn().response.contentAsString)
 
-        assertThat(resources).anyMatch { it.endsWith("/bootstrap.min.css") }.anyMatch { it.endsWith("/bootstrap.bundle.min.js") }.contains("/js/theme.js")
+        assertThat(resources).anyMatch { it.endsWith("/bootstrap.min.css") }.anyMatch { it.endsWith("/bootstrap.bundle.min.js") }.contains("/js/theme.js", "/favicon.svg")
         resources.forEach { mockMvc.perform(get(it)).andExpect(status().isOk) }
     }
 
@@ -32,7 +32,7 @@ class StaticResourcesTest @Autowired constructor(
         assertThat(resourcesOf(html)).isNotEmpty.allMatch { it.startsWith("/") && !it.startsWith("//") }
     }
 
-    /** The addresses of all stylesheets and scripts. */
+    /** The addresses of all icons, stylesheets and scripts. */
     private fun resourcesOf(html: String): List<String> = RESOURCE.findAll(html).map { it.groupValues[1] }.toList()
 
     private companion object {
